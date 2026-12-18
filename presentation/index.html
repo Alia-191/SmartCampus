@@ -1,0 +1,1978 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Campus 3D Defense</title>
+<meta name="claude:search" content="A full-screen graduation defense presentation for a smart classroom project, told as one day in two rooms. Every scene runs a live 3D model of the maquette: lights switch on, the AC blows air, doors open, students walk in, a fire triggers an evacuation, and an interactive day simulation plays the whole schedule with energy totals. Cream, steel blue and sage palette with slide navigation by arrow keys.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE  a confident engineering defense: calm, precise, one story
+   IDEA   the talk is one day in the two rooms; the sky behind the model follows the hour of each scene
+   PICTURE the live 3D maquette, choreographed per scene, with a playable day simulation at the heart
+   COLOUR the dashboard's cream ground, ink text, steel and sage working colours, terracotta only for danger
+   TYPE   Inter 800 for titles, Inter for text
+   LAYOUT 1920x1080 stage scaled to the window; text in one glass pane, the model fills the rest */
+:root{--bg:#F4F1DE;--panel:#FBF9F1;--panel2:#EEE8D5;--line:#DDD4BD;--ink:#0D1B2A;--ink2:#1B263B;--steel:#415A77;--steelT:#9fb4cc;--sage:#778D7A;--sageD:#56695a;--sand:#D4C4A8;--sandD:#8a7350;--mute:#5f6b78;--fire:#C8553D;--skyA:#F4F1DE;--skyB:#EEE8D5}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:#0D1B2A;overflow:hidden}
+body{font:400 28px/1.45 Inter,system-ui,"Segoe UI",Arial,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;background:linear-gradient(180deg,var(--skyA),var(--skyB))}
+#stage::before{content:"";position:absolute;inset:0;background:radial-gradient(rgba(65,90,119,.16) 1px,transparent 1.4px) 0 0/28px 28px;pointer-events:none}
+#sun{position:absolute;width:900px;height:900px;border-radius:50%;filter:blur(90px);opacity:.55;pointer-events:none;background:radial-gradient(circle,#D4C4A8,transparent 65%);left:1100px;top:-380px;transition:left 1.6s ease,top 1.6s ease,opacity 1.6s ease}
+#cv{position:absolute;left:0;top:0;width:1920px;height:1080px;display:block;touch-action:none}
+#cv.drag{cursor:grabbing}
+#labels{position:absolute;inset:0;pointer-events:none}
+.l3{position:absolute;left:0;top:0;white-space:nowrap;transform:translate(-50%,-100%);font-size:22px;font-weight:600;color:var(--ink);background:rgba(251,249,241,.92);border:1px solid var(--line);border-radius:12px;padding:8px 14px;box-shadow:0 6px 18px rgba(13,27,42,.12);opacity:0;transition:opacity .5s}
+.l3 small{display:block;font-size:18px;font-weight:500;color:var(--mute)}
+.l3.on{opacity:1}
+.l3.big{font-size:30px;font-weight:800;padding:10px 18px}
+.l3.hot{background:#f8e6df;border-color:#e2b3a6;color:#9b3b27}
+.l3.dk{background:rgba(13,27,42,.85);border-color:#415A77;color:#fff}
+.l3.dk small{color:#9fb4cc}
+/* chrome */
+.top{position:absolute;left:0;right:0;top:0;height:96px;display:flex;align-items:center;gap:40px;padding:0 64px;z-index:5;pointer-events:none}
+.brand{font-weight:800;font-size:28px;letter-spacing:-.01em;display:flex;align-items:center;gap:14px}
+.brand i{width:30px;height:30px;border-radius:9px;background:var(--ink);display:grid;place-items:center}
+.brand i::after{content:"";width:12px;height:12px;border-radius:50%;background:#D4C4A8}
+.ribbon{flex:1;position:relative;height:44px;margin:0 30px}
+.ribbon .tr{position:absolute;left:0;right:0;top:21px;height:2px;background:rgba(65,90,119,.25)}
+.ribbon .tk{position:absolute;top:28px;font-size:16px;color:var(--mute);transform:translateX(-50%)}
+.ribbon .dot{position:absolute;top:10px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:#D4C4A8;border:3px solid var(--ink);transition:left 1.2s ease}
+.ribbon .now{position:absolute;top:-6px;transform:translateX(-50%);font-size:18px;font-weight:700;white-space:nowrap;transition:left 1.2s ease}
+.spk{font-size:20px;font-weight:600;background:rgba(251,249,241,.9);border:1px solid var(--line);border-radius:999px;padding:8px 18px 8px 8px;display:flex;align-items:center;gap:12px;opacity:0;transition:opacity .4s}
+.spk.on{opacity:1}
+.spk i{font-style:normal;font-variant-numeric:tabular-nums;color:var(--steel);border-left:1px solid var(--line);padding-left:12px}
+.spk i.over{color:var(--fire)}
+.spk b{width:34px;height:34px;border-radius:50%;background:var(--steel);color:#fff;display:grid;place-items:center;font-size:17px}
+.bot{position:absolute;left:64px;right:64px;bottom:30px;display:flex;align-items:center;gap:18px;z-index:5}
+.hint{font-size:18px;color:var(--mute);flex:1}
+.nb{pointer-events:auto;width:56px;height:56px;border-radius:16px;border:1px solid var(--line);background:rgba(251,249,241,.92);color:var(--ink);font:700 26px Inter,sans-serif;cursor:pointer;display:grid;place-items:center}
+.nb:hover{background:#fff}
+.nb:focus-visible,.btn:focus-visible{outline:3px solid var(--steel);outline-offset:2px}
+.cnt{font-size:20px;font-weight:600;color:var(--mute);min-width:90px;text-align:right;font-variant-numeric:tabular-nums}
+#stage.night .brand,#stage.night .ribbon .now{color:#F4F1DE}
+#stage.night .ribbon .tk,#stage.night .hint,#stage.night .cnt{color:#9fb4cc}
+#stage.night .ribbon .tr{background:rgba(159,180,204,.35)}
+#stage.night .ribbon .dot{background:#F4F1DE;border-color:#9fb4cc}
+#stage.night .brand i{background:#F4F1DE}
+#stage.night .simtop{color:#F4F1DE}
+#stage.night .simtop p{color:#9fb4cc}
+#stage.night .brand i::after{background:#415A77}
+/* slides */
+.s{position:absolute;inset:0;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .6s ease,visibility 0s .6s}
+.s.on{opacity:1;visibility:visible;transition:opacity .7s ease .15s}
+.s .p,.s .btn,.s .tl,.s button{pointer-events:auto}
+.pane{position:absolute;top:150px;left:96px;width:680px;background:rgba(251,249,241,.9);border:1px solid var(--line);border-radius:28px;padding:48px 52px;box-shadow:0 20px 60px rgba(13,27,42,.10);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.pane.r{left:auto;right:96px}
+.pane.dk{background:rgba(13,27,42,.82);border-color:#2b3d55;color:#F4F1DE}
+.pane.dk p,.pane.dk li{color:#cfd9e4}
+h1,h2,h3{margin:0;font-weight:800;letter-spacing:-.025em;line-height:1.05;text-wrap:balance}
+h2{font-size:72px}
+h3{font-size:32px;letter-spacing:-.015em}
+p{margin:0}
+.pane p+p{margin-top:16px}
+.pane h2+p,.pane h2+.lead{margin-top:22px}
+.when{display:inline-flex;align-items:center;gap:10px;font-size:22px;font-weight:700;color:var(--steel);margin-bottom:18px}
+.when::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--steel)}
+.pane.dk .when{color:#9fb4cc}
+.pane.dk .when::before{background:#9fb4cc}
+.mute{color:var(--mute)}
+.small{font-size:22px}
+.stat{font-size:120px;font-weight:800;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.hot{color:var(--fire)}
+.chips{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.chip{font-size:21px;font-weight:600;padding:9px 16px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);white-space:nowrap}
+.chip.st{background:#dfe6ee;border-color:#c3d0de;color:var(--ink2)}
+.chip.sg{background:#e3eadf;border-color:#c4d1c1;color:#2f4032}
+.chip.fr{background:#f8e6df;border-color:#e2b3a6;color:#9b3b27}
+.steps{list-style:none;padding:0;margin:28px 0 0;display:grid;gap:12px}
+.steps li{display:grid;grid-template-columns:84px 1fr;gap:18px;align-items:start;padding:14px 18px;border-radius:18px;border:1px solid transparent;transition:background .35s,border-color .35s}
+.steps li b{font-size:22px;font-weight:800;color:var(--steel);white-space:nowrap;padding-top:3px}
+.steps li span{font-size:24px;line-height:1.35}
+.steps li span em{display:block;font-style:normal;font-weight:700;font-size:26px;color:var(--ink)}
+.steps li.on{background:#fff;border-color:var(--line);box-shadow:0 8px 24px rgba(13,27,42,.08)}
+.steps li.on.fr{background:#f8e6df;border-color:#e2b3a6}
+.pane.dk .steps li span em{color:#fff}
+.pane.dk .steps li.on{background:rgba(65,90,119,.45);border-color:#415A77}
+.pane.dk .steps li b{color:#9fb4cc}
+.btn{font:600 22px Inter,sans-serif;padding:12px 20px;border-radius:14px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;white-space:nowrap;min-height:48px}
+.btn:hover{background:var(--panel2)}
+.btn.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.warn{background:#f8e6df;color:#9b3b27;border-color:#e2b3a6}
+.btn.sel{background:var(--steel);color:#fff;border-color:var(--steel)}
+/* cover */
+.cover{position:absolute;left:110px;bottom:150px;width:900px}
+.cover h1{font-size:150px;letter-spacing:-.05em;line-height:.92}
+.cover .sub{font-size:38px;font-weight:500;color:var(--ink2);margin-top:30px;max-width:780px;line-height:1.25}
+.cover .meta{display:flex;gap:16px;margin-top:40px;flex-wrap:wrap}
+.load{margin-top:34px;width:520px}
+.load .bar{height:8px;border-radius:8px;background:rgba(65,90,119,.18);overflow:hidden}
+.load .bar i{display:block;height:100%;width:0;background:var(--steel);transition:width .2s}
+.load p{font-size:20px;color:var(--mute);margin-top:10px}
+/* team */
+.roster{display:grid;gap:8px;margin-top:22px}
+.roster div{display:grid;grid-template-columns:46px 1fr;gap:16px;align-items:center;padding:9px 14px;border-radius:16px;background:#fff;border:1px solid var(--line)}
+.roster i{width:46px;height:46px;border-radius:50%;background:var(--steel);color:#fff;font-style:normal;font-weight:800;font-size:22px;display:grid;place-items:center}
+.roster b{font-size:23px;display:block;line-height:1.2}
+.roster small{font-size:18px;color:var(--mute)}
+.roster em{font-style:normal;font-size:20px;font-weight:700;color:var(--steel);text-align:right;white-space:nowrap}
+/* agenda */
+.en .est{margin:12px 0 0;font-size:15px;line-height:1.35;color:#9fb4cc}
+.dayband{position:absolute;left:96px;right:96px;bottom:120px;height:230px}
+.dayband .ax{position:absolute;left:0;right:0;bottom:0;height:40px;border-top:2px solid rgba(65,90,119,.35)}
+.dayband .ax span{position:absolute;top:8px;font-size:18px;color:var(--mute);transform:translateX(-50%)}
+.dayband .blk{position:absolute;bottom:0;height:170px;border-radius:22px;padding:22px 24px;background:rgba(251,249,241,.92);border:1px solid var(--line);display:flex;flex-direction:column;gap:6px;box-shadow:0 14px 40px rgba(13,27,42,.08)}
+.dayband .blk b{font-size:20px;color:var(--steel)}
+.dayband .blk h3{font-size:34px}
+.dayband .blk p{font-size:20px;color:var(--mute)}
+/* survey */
+.big2{display:flex;align-items:baseline;gap:16px}
+/* components */
+.parts{position:absolute;left:96px;right:96px;bottom:110px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:22px}
+.part{background:#fff;border:1px solid var(--line);border-radius:24px;overflow:hidden;box-shadow:0 14px 40px rgba(13,27,42,.08)}
+.part img{display:block;width:100%;height:220px;object-fit:contain;background:#fff;padding:12px}
+.part div{padding:14px 20px 18px;border-top:1px solid var(--line);background:var(--panel)}
+.part b{display:block;font-size:24px}
+.part small{font-size:19px;color:var(--mute);line-height:1.3;display:block}
+.sens{display:grid;grid-template-columns:250px 1fr;gap:28px;align-items:center;margin-top:8px}
+.sens img{width:250px;height:250px;object-fit:contain;background:#fff;border-radius:22px;border:1px solid var(--line);padding:10px}
+.kv{display:grid;gap:14px;margin-top:26px}
+.kv div{padding:16px 20px;border-radius:16px;background:#fff;border:1px solid var(--line)}
+.kv b{display:block;font-size:20px;color:var(--steel);margin-bottom:2px}
+.kv span{font-size:23px;line-height:1.35;display:block}
+.live{display:flex;gap:14px;margin-top:22px;flex-wrap:wrap}
+.live div{flex:1;padding:14px 18px;border-radius:16px;background:var(--ink);color:#fff}
+.live small{display:block;font-size:17px;color:#9fb4cc}
+.live b{font-size:34px;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* flowcharts */
+.sbig{display:block;width:100%;height:380px;object-fit:contain;background:#fff;border-radius:24px;border:1px solid var(--line);padding:16px;margin-top:20px}
+.sline{font-size:27px;line-height:1.35;margin-top:20px}
+.parts.big .part img{height:260px;padding:14px}
+
+.parts.big .part b{font-size:30px}
+.parts.big .part small{font-size:22px}
+.fc2 .lns{display:grid;grid-template-columns:1fr 1fr;gap:40px;width:100%;position:relative;padding-top:30px;margin-top:0}
+.fc2 .lns::before{content:"";position:absolute;left:25%;right:25%;top:0;height:26px;border:2px solid var(--steel);border-bottom:0;border-radius:14px 14px 0 0}
+.fc2 .ln{display:flex;flex-direction:column;align-items:center}
+.fc2 .ln h4{margin:0 0 12px;font-size:26px;font-weight:800;color:var(--steel)}
+.fc2 .ln .n.q{width:460px}
+.fcs{position:absolute;left:96px;right:96px;top:300px;display:grid;grid-template-columns:1fr 1fr;gap:40px}
+.fc{background:rgba(251,249,241,.94);border:1px solid var(--line);border-radius:28px;padding:34px 40px 36px;display:flex;flex-direction:column;align-items:center}
+.fc h3{align-self:flex-start;font-size:34px;margin-bottom:22px}
+.fc .n{border-radius:16px;padding:14px 22px;font-size:23px;text-align:center;background:#fff;border:1px solid var(--line);width:440px}
+.fc .n.st{background:var(--ink);color:#fff;border-color:var(--ink);border-radius:999px;width:auto;padding:12px 34px;font-weight:700}
+.fc .n.q{background:#dfe6ee;border-color:#c3d0de;font-weight:700;clip-path:polygon(6% 0,94% 0,100% 50%,94% 100%,6% 100%,0 50%);padding:18px 44px;width:520px}
+.fc .ar{width:2px;height:26px;background:var(--steel);position:relative}
+.fc .ar::after{content:"";position:absolute;left:-6px;bottom:-2px;border:7px solid transparent;border-top-color:var(--steel);border-bottom:0}
+.fc .br{display:grid;grid-template-columns:1fr 1fr;gap:20px;width:100%;margin-top:4px;position:relative;padding-top:30px}
+.fc .br::before{content:"";position:absolute;left:25%;right:25%;top:0;height:26px;border:2px solid var(--steel);border-bottom:0;border-radius:14px 14px 0 0}
+.fc .br div{border-radius:16px;padding:14px 18px;font-size:22px;line-height:1.35;text-align:center;background:#e3eadf;border:1px solid #c4d1c1}
+.fc .br div.no{background:#fff;border-color:var(--line)}
+.fc .br div.fr{background:#f8e6df;border-color:#e2b3a6;color:#7a2e1e}
+.fc .br div b{display:block;font-size:18px;color:var(--mute);margin-bottom:4px}
+.fc .note{margin-top:20px;font-size:20px;color:var(--mute);text-align:center}
+/* wiring */
+.wr{position:absolute;left:64px;right:64px;top:230px;bottom:96px;display:flex;flex-direction:row;gap:24px}
+
+.wrsvg{flex:1;min-height:0;background:rgba(255,255,255,.93);border:1px solid var(--line);border-radius:26px;padding:14px 22px;box-shadow:0 12px 36px rgba(13,27,42,.08)}
+
+.wrsvg .gx{transition:opacity .5s}
+
+.wr[data-st="1"] .gx:not(.g1),.wr[data-st="2"] .gx:not(.g2),.wr[data-st="3"] .gx:not(.g3),.wr[data-st="4"] .gx:not(.g4){opacity:.35}
+.wr[data-st="1"] .fl:not(.g1),.wr[data-st="2"] .fl:not(.g2),.wr[data-st="3"] .fl:not(.g3),.wr[data-st="4"] .fl:not(.g4){animation:none;stroke-dasharray:none}
+.wrside{width:470px;flex:none;display:flex;flex-direction:column;gap:16px;background:rgba(251,249,241,.95);border:1px solid var(--line);border-radius:26px;padding:28px 30px;box-shadow:0 12px 36px rgba(13,27,42,.08)}
+.wrside .ph{display:grid;gap:12px;grid-template-columns:repeat(var(--n,1),minmax(0,1fr))}
+.wrside .ph figure{margin:0;background:#fff;border:1px solid var(--line);border-radius:18px;padding:10px;text-align:center}
+.wrside .ph img{width:100%;height:var(--h,240px);object-fit:contain;display:block}
+.wrside .ph figcaption{font-size:18px;font-weight:600;color:var(--ink2);margin-top:6px}
+.wrside h3{font-size:30px}
+.wrside p{font-size:22px;line-height:1.4;color:var(--ink2)}
+.wrside .steps4{display:flex;gap:8px;margin-top:auto}
+.wrside .steps4 span{flex:1;text-align:center;font-size:16px;font-weight:700;padding:8px 4px;border-radius:10px;background:var(--panel2);color:var(--mute)}
+.wrside .steps4 span.on{background:var(--steel);color:#fff}
+
+.wrsvg .fl{stroke-dasharray:14 10;animation:wfl 1.1s linear infinite}
+
+@keyframes wfl{to{stroke-dashoffset:-24}}
+
+.wrcap{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+
+.wrcap>div{padding:8px 14px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.7);transition:all .4s;opacity:.55}
+
+.wrcap>div.on{background:#fff;opacity:1;box-shadow:0 8px 22px rgba(13,27,42,.1);border-color:var(--steel)}
+
+.wrcap b{display:block;font-size:24px;color:var(--ink)}.wrcap span{font-size:19px;line-height:1.3;color:var(--mute)}
+
+.wrhint{position:absolute;right:8px;top:-34px;font-size:15px;color:var(--mute)}
+
+.wrimg{position:absolute;inset:100px 64px 96px;background:#fff;border:1px solid var(--line);border-radius:26px;padding:16px;display:none;align-items:center;justify-content:center;z-index:5}
+
+.wrimg.on{display:flex}.wrimg img{max-width:100%;max-height:100%}
+
+@media (prefers-reduced-motion:reduce){.wrsvg .fl{animation:none}}
+
+.wire{position:absolute;left:96px;right:96px;top:270px;bottom:110px;background:#fff;border:1px solid var(--line);border-radius:28px;padding:20px;display:flex;align-items:center;justify-content:center}
+.wire img{max-width:100%;max-height:100%;display:block}
+/* screenshots */
+.shots{position:absolute;left:96px;right:96px;top:300px;display:grid;grid-template-columns:1.12fr 1fr;gap:36px}
+.shot{background:#fff;border:1px solid var(--line);border-radius:26px;overflow:hidden;box-shadow:0 16px 44px rgba(13,27,42,.10)}
+.shot img{display:block;width:100%;height:440px;object-fit:cover;object-position:top}
+.shot div{padding:20px 26px}
+.shot b{font-size:30px;display:block}
+.shot span{font-size:22px;color:var(--mute)}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.card{background:rgba(251,249,241,.94);border:1px solid var(--line);border-radius:24px;padding:28px 32px}
+.card b{font-size:20px;color:var(--steel);display:block;margin-bottom:6px}
+.card h3{font-size:30px;margin-bottom:10px}
+.card p{font-size:22px;color:var(--ink2);line-height:1.4}
+.grid2{position:absolute;left:96px;width:1060px;top:270px}
+.ttl{position:absolute;left:96px;top:140px;width:1100px}
+.ttl p{font-size:26px;color:var(--ink2);margin-top:16px;max-width:1000px}
+/* simulation */
+.simtop{position:absolute;left:96px;top:128px;display:flex;align-items:flex-end;gap:28px}
+.clock{font-size:96px;font-weight:800;letter-spacing:-.04em;line-height:.9;font-variant-numeric:tabular-nums}
+.simtop h2{font-size:44px}
+.simtop p{font-size:22px;color:var(--mute);margin-top:6px}
+.side{position:absolute;right:64px;top:128px;width:500px;display:grid;gap:16px}
+.rc{background:rgba(251,249,241,.94);border:1px solid var(--line);border-radius:22px;padding:20px 24px}
+.rc .hd{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.rc .hd b{font-size:26px}
+.rc .hd span{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rc .ph{font-size:20px;color:var(--ink2);margin:6px 0 12px;min-height:28px}
+.rc .ph.fire{color:#9b3b27;font-weight:700}
+.dv{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.dv span{font-size:17px;font-weight:600;text-align:center;padding:8px 4px;border-radius:12px;background:var(--panel2);color:var(--mute);border:1px solid var(--line);white-space:nowrap}
+.dv span.on{background:var(--steel);color:#fff;border-color:var(--steel)}
+.dv span.on.fr{background:var(--fire);border-color:var(--fire)}
+.en{background:var(--ink);color:#fff;border-radius:22px;padding:20px 24px}
+.en small{color:#9fb4cc;font-size:17px;display:block}
+.en .row{display:grid;grid-template-columns:110px 1fr 120px;gap:12px;align-items:center;margin-top:10px;font-size:19px}
+.en .row i{height:14px;border-radius:7px;background:#9fb4cc;display:block;width:0;transition:width .3s}
+.en .row i.m{background:#D4C4A8}
+.en .row b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.en .sv{font-size:30px;font-weight:800;margin-top:8px}
+.tl{position:absolute;left:96px;right:600px;bottom:104px;background:rgba(251,249,241,.94);border:1px solid var(--line);border-radius:22px;padding:16px 22px 12px}
+.tl .ctr{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.tl .ctr .sp{flex:1}
+.track{position:relative;height:96px;cursor:pointer;touch-action:none}
+.lane{position:absolute;left:0;right:0;height:30px;border-radius:8px;background:var(--panel2)}
+.lane i{position:absolute;top:0;bottom:0;border-radius:8px;background:var(--steelT)}
+.lane.l2 i{background:var(--sage)}
+.lane em{position:absolute;left:8px;top:3px;font-size:16px;font-style:normal;font-weight:700;color:var(--ink2);z-index:1;pointer-events:none}
+.ticks span{position:absolute;bottom:-4px;font-size:15px;color:var(--mute);transform:translateX(-50%)}
+.head{position:absolute;top:-6px;bottom:14px;width:4px;margin-left:-2px;background:var(--ink);border-radius:2px}
+.head::before{content:"";position:absolute;left:-8px;top:-8px;width:20px;height:20px;border-radius:50%;background:var(--ink)}
+.evs{font-size:17px;color:var(--mute);line-height:1.5;min-height:52px}
+.evs b{color:var(--ink2);font-variant-numeric:tabular-nums}
+.banner{position:absolute;left:50%;top:118px;transform:translateX(-50%);background:var(--fire);color:#fff;font-weight:800;font-size:28px;padding:14px 30px;border-radius:999px;box-shadow:0 12px 30px rgba(200,85,61,.35);white-space:nowrap;opacity:0;transition:opacity .3s}
+.banner.on{opacity:1;animation:pulse 1s infinite}
+@keyframes pulse{50%{box-shadow:0 12px 50px rgba(200,85,61,.7)}}
+.mtab{display:grid;gap:14px;margin-top:26px}
+.mtab .rw{display:grid;grid-template-columns:150px repeat(3,1fr);gap:10px;align-items:center}
+.mtab .rw>b{font-size:22px}
+.mtab button{font:600 19px Inter,sans-serif;padding:10px 6px;border-radius:12px;border:1px solid var(--line);background:#fff;cursor:pointer;min-height:56px;line-height:1.15}
+.mtab button small{display:block;font-size:16px;font-weight:700;color:var(--mute)}
+.mtab button.on small{color:#eef3ec}
+.mtab button.on{background:#5f7a63;border-color:#4d6651;color:#fff}
+.mtab button.off{background:#e4d9c3;border-color:#cbbd9f;color:var(--ink)}.mtab button.off small{color:#5c5240}
+.mtab button.man{outline:2px solid var(--steel)}
+.thanks{position:absolute;left:0;right:0;bottom:170px;text-align:center;color:#F4F1DE}
+.thanks h1{font-size:170px;letter-spacing:-.05em}
+.thanks p{font-size:40px;color:#9fb4cc;margin-top:18px}
+.nowebgl{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:24px;color:var(--mute);display:none}
+@media (prefers-reduced-motion:reduce){.banner.on{animation:none}}
+
+
+/* component photos: no card or box behind them, just a little larger than at first */
+.part{background:transparent!important;border:0!important;box-shadow:none!important;overflow:visible}
+.part div{background:transparent!important;border-top:0!important;padding-left:4px}
+.part img,.sens img{background:transparent!important;border:0!important;filter:drop-shadow(0 10px 14px rgba(13,27,42,.16))}
+
+/* agenda as a 2 x 2 grid beside the model */
+#dayband{left:96px;right:auto;top:330px;bottom:auto;width:900px;height:auto;display:grid;grid-template-columns:1fr 1fr;gap:22px}
+#dayband .blk{position:relative;left:auto!important;width:auto!important;bottom:auto;height:auto;min-height:190px;padding:28px 30px}
+#dayband .blk h3{font-size:38px}
+#dayband .blk p{font-size:22px}
+#dayband .blk b{font-size:24px}
+/* single-part slides: bigger photo and text so the card fills the slide */
+section.one .pane{top:170px;width:900px!important}
+section.one .sens{grid-template-columns:340px 1fr;gap:34px;margin-top:18px}
+section.one .sens img{width:340px;height:300px}
+section.one .sline{font-size:31px}
+section.one .live b{font-size:40px}
+section.one .live small{font-size:19px}
+section.one .live div{padding:18px 22px}
+/* wiring on one slide */
+.wrstages{display:flex;flex-direction:column;gap:10px}
+.wrstages>div{display:grid;grid-template-columns:118px 1fr;gap:14px;align-items:center;padding:10px 12px;border-radius:16px;border:1px solid transparent;opacity:.5;transition:all .4s;cursor:pointer}
+.wrstages>div.on{opacity:1;background:#fff;border-color:var(--steel);box-shadow:0 8px 22px rgba(13,27,42,.1)}
+.wrstages .th{display:flex;gap:4px;justify-content:center}
+.wrstages .th img{height:72px;max-width:110px;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(13,27,42,.15))}
+.wrstages .th img+img{max-width:54px}
+.wrstages h4{margin:0;font-size:24px;font-weight:800;color:var(--ink)}
+.wrstages h4 i{font-style:normal;color:var(--steel);margin-right:6px}
+.wrstages p{margin:2px 0 0;font-size:18px;line-height:1.3;color:var(--ink2)}
+/* future scope detail slides, each with its own layout */
+.fnum{position:absolute;right:96px;top:96px;font-size:260px;font-weight:900;line-height:1;letter-spacing:-.04em;color:var(--fc);opacity:.13;pointer-events:none}
+.fhead{position:absolute;left:96px;top:120px;width:900px}
+.fhead .when{color:var(--fc)}.fhead .when::before{background:var(--fc)}
+.fhead h2{font-size:72px}
+.fhead p{font-size:27px;margin-top:16px;color:var(--ink2);line-height:1.4}
+.fduo{position:absolute;left:96px;right:96px;bottom:120px;display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.fduo>div{background:rgba(251,249,241,.95);border:1px solid var(--line);border-top:8px solid var(--fc);border-radius:26px;padding:34px 38px;box-shadow:0 14px 40px rgba(13,27,42,.08)}
+.fduo b{font-size:20px;letter-spacing:.08em;text-transform:uppercase;color:var(--fc)}
+.fduo h3{font-size:40px;margin:8px 0 10px}.fduo p{font-size:25px;color:var(--ink2);line-height:1.4;margin:0}
+.fflow{position:absolute;left:96px;right:96px;bottom:130px;display:grid;grid-template-columns:1fr 70px 1fr 70px 1fr;align-items:center}
+.fflow>div{background:var(--fc);color:#fff;border-radius:26px;padding:32px 34px;min-height:230px;box-shadow:0 18px 44px rgba(13,27,42,.18)}
+.fflow>span{text-align:center;font-size:48px;color:var(--fc);font-weight:800}
+.fflow b{font-size:20px;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
+.fflow h3{font-size:36px;margin:8px 0 10px;color:#fff}.fflow p{font-size:23px;line-height:1.4;margin:0;color:#e8edf3}
+.ftiles{position:absolute;right:96px;top:120px;bottom:120px;width:760px;display:flex;flex-direction:column;gap:22px;justify-content:center}
+.ftiles>div{display:grid;grid-template-columns:150px 1fr;align-items:center;gap:24px;background:rgba(251,249,241,.95);border:1px solid var(--line);border-left:10px solid var(--fc);border-radius:22px;padding:26px 30px;box-shadow:0 14px 40px rgba(13,27,42,.08)}
+.ftiles strong{font-size:30px;font-weight:900;color:var(--fc)}
+.ftiles h3{font-size:32px;margin:0 0 6px}.ftiles p{font-size:22px;margin:0;color:var(--ink2);line-height:1.35}
+.fhead.r{left:auto;right:96px;width:780px}
+.fpipe{position:absolute;left:96px;width:820px;top:430px;display:flex;flex-direction:column;gap:0}
+.fpipe>div{display:grid;grid-template-columns:84px 1fr;gap:24px;align-items:start;position:relative;padding-bottom:34px}
+.fpipe>div:not(:last-child)::after{content:"";position:absolute;left:41px;top:84px;bottom:0;width:3px;background:var(--fc);opacity:.35}
+.fpipe i{width:84px;height:84px;border-radius:50%;background:var(--fc);color:#fff;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:34px;box-shadow:0 10px 24px rgba(200,85,61,.3)}
+.fpipe h3{font-size:36px;margin:6px 0 6px}.fpipe p{font-size:24px;margin:0;color:var(--ink2)}
+#sensRow .part img{height:270px}
+
+/* wiring: diagram full width, the four stages as a row underneath */
+#wr1{flex-direction:column;gap:16px;top:262px}
+#wr1 .wrsvg{flex:1}
+#wr1 .wrside{width:auto;flex:none;background:none;border:0;box-shadow:none;padding:0}
+#wr1 .wrstages{flex-direction:row;gap:14px}
+#wr1 .wrstages>div{flex:1;grid-template-columns:120px 1fr;background:rgba(251,249,241,.85);border-color:var(--line);padding:12px 14px}
+#wr1 .wrstages>div.on{background:#fff;border-color:var(--steel)}
+#wr1 .wrstages p{font-size:17px}
+section.one .pane{top:200px}
+
+/* sensors slide: the model fills the background, a soft fade keeps the sensors readable */
+.sensfade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(244,241,222,.55) 0%,rgba(244,241,222,0) 26%,rgba(244,241,222,0) 42%,rgba(244,241,222,.82) 64%,rgba(244,241,222,.95) 100%)}
+section[data-id="hwsens"] .ttl h2{text-shadow:0 2px 18px rgba(244,241,222,.9)}
+/* single-part slides: a tall narrow card, like Closing time */
+section.one .pane{top:130px;width:640px!important;padding:40px 46px!important}
+section.one .sens{grid-template-columns:1fr;gap:18px;margin-top:18px}
+section.one .sens img{width:100%;height:300px}
+section[data-id="hwac"] .pane{width:1010px!important;top:104px!important}
+section[data-id="hwac"] .peltdiag{width:100%;height:auto;display:block;margin:6px 0 4px}
+
+section.one .sline{font-size:28px}
+section.one .live b{font-size:26px}
+section.one .live div{padding:14px 14px!important}
+/* thank you */
+.thanks{bottom:120px}
+.thanks h1{font-size:200px;line-height:1;display:inline-flex;background:linear-gradient(100deg,#F4F1DE 0%,#F4F1DE 35%,#ffe2a6 48%,#F4F1DE 61%,#F4F1DE 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 8px 40px rgba(255,214,140,.35))}
+.thanks h1 span{display:inline-block;opacity:0;transform:translateY(60px) scale(.9);filter:blur(8px)}
+.s.on .thanks h1{animation:thxShine 4.5s ease-in-out 1.6s infinite}
+.s.on .thanks h1 span{animation:thxIn .9s cubic-bezier(.2,.9,.25,1.15) forwards;animation-delay:calc(.25s + var(--i)*.07s)}
+@keyframes thxIn{to{opacity:1;transform:none;filter:none}}
+@keyframes thxShine{0%{background-position:100% 0}60%,100%{background-position:-50% 0}}
+.thanks .sup{font-size:30px;color:#cfd9e4;margin-top:26px;opacity:0}
+.thanks .sup b{color:#ffe2a6}
+.thanks .names{display:flex;justify-content:center;flex-wrap:nowrap;gap:10px;margin:30px auto 0;max-width:1840px}
+.thanks .names span{white-space:nowrap;font-size:20px;font-weight:600;color:#F4F1DE;padding:10px 20px;border-radius:999px;background:rgba(65,90,119,.35);border:1px solid rgba(159,180,204,.35);opacity:0;transform:translateY(16px)}
+.thanks .q{font-size:42px;color:#9fb4cc;margin-top:30px;opacity:0;letter-spacing:.02em}
+.s.on .thanks .sup{animation:fadeUp .8s ease 1.3s forwards}
+.s.on .thanks .names span{animation:fadeUp .7s ease forwards;animation-delay:calc(1.7s + var(--i)*.15s)}
+.s.on .thanks .q{animation:fadeUp .8s ease 2.2s forwards}
+@keyframes fadeUp{to{opacity:1;transform:none}}
+.stars{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.stars i{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;opacity:0;box-shadow:0 0 8px 2px rgba(255,226,166,.6)}
+.s.on .stars i{animation:twinkle 3.2s ease-in-out infinite;animation-delay:var(--d)}
+@keyframes twinkle{0%,100%{opacity:0;transform:scale(.6)}50%{opacity:.9;transform:scale(1.2)}}
+@media (prefers-reduced-motion:reduce){.thanks h1 span,.thanks .sup,.thanks .names span,.thanks .q{opacity:1!important;transform:none!important;filter:none!important;animation:none!important}.s.on .thanks h1,.s.on .stars i{animation:none}}
+
+/* project logo */
+.brand svg{width:42px;height:42px;flex:none}
+.clogo{width:190px;height:190px;margin-bottom:30px;margin-left:-14px;filter:drop-shadow(0 18px 30px rgba(13,27,42,.25))}
+.clogo svg{width:100%;height:100%}
+.s.on .clogo{animation:logoIn 1s cubic-bezier(.2,.9,.25,1.2) .2s both}
+@keyframes logoIn{from{opacity:0;transform:translateY(24px) scale(.85)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.s.on .clogo{animation:none}}
+</style>
+</head>
+<body>
+<div id="stage">
+<div id="sun"></div>
+<canvas id="cv"></canvas>
+<p class="nowebgl" id="nogl">The 3D scenes need WebGL, which this browser has turned off.</p>
+<div id="labels"></div>
+
+<div class="top">
+  <div class="brand"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 200 200"><g fill="none" stroke-linecap="round" stroke-linejoin="round"> <path d="M138 58 A58 58 0 1 0 138 142" stroke="#0D1B2A" stroke-width="16"/> <path d="M124 70 H92 Q74 70 74 88 Q74 100 92 100 H108 Q126 100 126 116 Q126 130 108 130 H76" stroke="#415A77" stroke-width="12"/> </g><circle cx="138" cy="58" r="11" fill="#778D7A"/><circle cx="138" cy="142" r="11" fill="#D4C4A8"/><circle cx="76" cy="130" r="7" fill="#0D1B2A"/><circle cx="124" cy="70" r="7" fill="#0D1B2A"/></svg>Smart Campus</div>
+  <div class="ribbon" id="ribbon"><div class="tr"></div><div class="dot" id="rdot"></div><div class="now" id="rnow"></div></div>
+  <div class="spk" id="spk"><b id="spkN">1</b><span id="spkT"></span></div>
+</div>
+
+<!-- 1 cover -->
+<section class="s" data-id="cover">
+  <div class="cover">
+    <div class="clogo"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 200 200"><g fill="none" stroke-linecap="round" stroke-linejoin="round"> <path d="M138 58 A58 58 0 1 0 138 142" stroke="#0D1B2A" stroke-width="16"/> <path d="M124 70 H92 Q74 70 74 88 Q74 100 92 100 H108 Q126 100 126 116 Q126 130 108 130 H76" stroke="#415A77" stroke-width="12"/> </g><circle cx="138" cy="58" r="11" fill="#778D7A"/><circle cx="138" cy="142" r="11" fill="#D4C4A8"/><circle cx="76" cy="130" r="7" fill="#0D1B2A"/><circle cx="124" cy="70" r="7" fill="#0D1B2A"/></svg></div>
+    <h1>Smart<br>Campus</h1>
+    <p class="sub">Under the supervision of<br><b style="font-weight:800;color:var(--ink)">Dr. Ahmed Tohamy</b><br><span style="font-size:.85em">with <b style="font-weight:800;color:var(--ink)">Eng. Sulaiman Hatem</b></span></p>
+    <div class="load" id="load"><div class="bar"><i id="loadBar"></i></div><p id="loadT">Loading the 3D maquette…</p></div>
+  </div>
+</section>
+
+<!-- 2 team -->
+<section class="s" data-id="team">
+  <div class="pane p" style="top:124px;padding:38px 44px">
+    <h2 style="font-size:62px">Our team</h2>
+    <div class="roster" id="roster"></div>
+  </div>
+</section>
+
+<!-- 3 agenda -->
+<section class="s" data-id="agenda">
+  <div class="ttl" style="width:820px"><h2>What we will cover</h2><p>From the problem to the working prototype.</p></div>
+  <div class="dayband" id="dayband"></div>
+</section>
+
+<!-- 4 problem -->
+<section class="s" data-id="problem">
+  <div class="pane p" style="top:130px;width:760px;padding:40px 46px">
+    <div class="when">The problem</div>
+    <h2 style="font-size:60px">Wasted energy</h2>
+    <div class="kv" style="gap:16px;margin-top:28px">
+      <div style="padding:18px 24px"><b style="font-size:28px;color:var(--ink)">No occupancy awareness</b><span style="font-size:24px">Lights and AC in university halls are switched manually, and almost never switched off between lectures.</span></div>
+      <div style="padding:18px 24px"><b style="font-size:28px;color:var(--ink)">Wasted energy, every day</b><span style="font-size:24px">An empty hall with AC and lights on is pure waste, repeated across every gap in the timetable, every room, every semester.</span></div>
+      <div style="padding:18px 24px"><b style="font-size:28px;color:var(--ink)">No visibility</b><span style="font-size:24px">Facilities staff have no live view of which rooms are occupied, so the waste cannot even be measured.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4b methodology -->
+<section class="s" data-id="methodology">
+  <div class="pane p" style="top:136px;padding:34px 40px;width:640px">
+    <div class="when" style="margin-bottom:12px">Survey methodology</div>
+    <h2 style="font-size:55px">How we audited energy waste</h2>
+        <div class="kv" style="gap:10px;margin-top:16px">
+      <div style="padding:12px 16px"><b>2-Week Study Window</b><span>Timetables for all rooms + 2-week log (Cc, Dc), 48h/week.</span></div>
+      <div style="padding:12px 16px"><b>Manual Observation</b><span>Hall Cc &amp; Dc logged period by period: lecturer, students, lights.</span></div>
+      <div style="padding:12px 16px"><b>6 Halls Audited</b><span>Hall Cc/Dc, Hall F, Class 6, D-Hall 1/2 across daily loads.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 survey -->
+<section class="s" data-id="survey">
+  <div class="pane r p" style="top:100px;right:48px;padding:26px 34px;width:760px">
+    <div class="when" style="margin-bottom:10px">Survey results (48h / room)</div>
+    <h2 style="font-size:50px">Weekly free vs occupied time</h2>
+    <div class="big2" style="margin-top:10px"><span class="stat hot" style="font-size:116px">38.9%</span><span class="mute" style="font-size:26px">free (112 of 288 h)</span></div>
+    <style>#svT td,#svT th{padding:6px 8px}#svT td:nth-child(n+4),#svT th:nth-child(n+4){font-size:30px;font-weight:800;text-align:right}#svT td:nth-child(4){color:#9b3b27}#svT td:nth-child(5){color:var(--steel)}#svT td:nth-child(n+4) {letter-spacing:-.01em}</style>
+    <table id="svT" style="width:100%;border-collapse:collapse;margin-top:12px;font-size:23px;font-variant-numeric:tabular-nums">
+      <thead>
+        <tr style="text-align:left;border-bottom:2px solid var(--line);color:var(--steel)">
+          <th style="padding:5px 4px">Room</th>
+          <th style="padding:5px 4px">Occ.</th>
+          <th style="padding:5px 4px">Free</th>
+          <th style="padding:5px 4px">Free %</th>
+          <th style="padding:5px 4px">Occ. %</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="border-bottom:1px solid var(--line)"><td>Hall Dc</td><td>26</td><td>22</td><td>45.8%</td><td>54.2%</td></tr>
+        <tr style="border-bottom:1px solid var(--line)"><td>Hall Cc</td><td>34</td><td>14</td><td>29.2%</td><td>70.8%</td></tr>
+        <tr style="border-bottom:1px solid var(--line)"><td>Class 6</td><td>13</td><td>35</td><td>72.9%</td><td>27.1%</td></tr>
+        <tr style="border-bottom:1px solid var(--line)"><td>Hall F</td><td>28</td><td>20</td><td>41.7%</td><td>58.3%</td></tr>
+        <tr style="border-bottom:1px solid var(--line)"><td>D-Hall 1</td><td>36</td><td>12</td><td>25.0%</td><td>75.0%</td></tr>
+        <tr style="border-bottom:1px solid var(--line)"><td>D-Hall 2</td><td>39</td><td>9</td><td>18.8%</td><td>81.3%</td></tr>
+        <tr style="font-weight:800;background:var(--panel2)"><td>Total (288)</td><td>176</td><td>112</td><td>38.9%</td><td>61.1%</td></tr>
+      </tbody>
+    </table>
+    <div class="chips" style="margin-top:12px"><span class="chip st">Occupied hours</span><span class="chip fr">Free hours</span></div>
+  </div>
+</section>
+
+<!-- 5b insights -->
+<section class="s" data-id="insights">
+  <div class="pane r p" style="top:110px;right:48px;padding:32px 40px;width:760px">
+    <div class="when" style="margin-bottom:12px">Survey insights</div>
+    <h2 style="font-size:53px">Why this project matters</h2>
+    <div class="big2" style="margin-top:10px;flex-direction:column;align-items:flex-start;gap:6px"><span class="stat hot" style="font-size:128px">38.9%</span><span class="mute" style="font-size:26px">average weekly free time (112 of 288)</span></div>
+    <div class="kv" style="gap:10px;margin-top:16px">
+      <div style="padding:14px 18px"><b style="font-size:38px;font-weight:800;color:#9b3b27;letter-spacing:-.01em">29.2%–72.9% Free in 4 Rooms</b><span>Across Hall Dc, Hall Cc, Class 6, Hall F, 91 of 192 weekly hours (<strong style="font-size:30px;color:#9b3b27">47.4%</strong>) sit free during lecture hours.</span></div>
+      <div style="padding:14px 18px"><b style="font-size:30px;font-weight:800;color:var(--ink)">Busy Rooms Still Sit Free</b><span>D-Hall 1 &amp; D-Hall 2 were occupied 36–39 of 48 hours, yet <strong style="font-size:30px;color:#9b3b27">18.8%–25.0%</strong> of the week sits free.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 solution -->
+<section class="s" data-id="solution">
+  <div class="pane p">
+    <div class="when">Our solution</div>
+    <h2>Check, Decide, Act</h2>
+    <ol class="steps" id="saSteps">
+      <li><b>Check</b><span><em>Every room, all the time</em>Temperature, humidity, motion and flame.</span></li>
+      <li><b>Decide</b><span><em>Against the schedule</em>Is a lecture on? Is someone inside? Too hot? Fire?</span></li>
+      <li><b>Act</b><span><em>By itself</em>Lights, AC and the door respond. An emergency always wins.</span></li>
+    </ol>
+  </div>
+</section>
+
+<!-- 7 architecture -->
+<section class="s" data-id="arch">
+  <div class="ttl"><div class="when">System architecture</div><h2>Sensor to screen in one second</h2><p>One microcontroller runs both rooms of the prototype. Readings travel up every second, and commands travel back down when something changes.</p></div>
+  <div class="chips" style="position:absolute;left:96px;bottom:110px"><span class="chip st">Readings, every 1 s</span><span class="chip sg">Commands, on change</span></div>
+</section>
+
+<!-- 7b data flow -->
+<section class="s" data-id="dataflow">
+  <div class="pane p r">
+    <div class="when">Data flow</div>
+    <h2 style="font-size:62px">One reading, step by step</h2>
+    <ol class="steps" id="dfSteps">
+      <li><b>Check</b><span><em>On the microcontroller</em>DHT22, RCWL-0516 and the flame sensor are read by the board.</span></li>
+      <li><b>Send</b><span><em>Every second</em>The board publishes its readings to the MQTT broker.</span></li>
+      <li><b>Decide</b><span><em>Against the schedule</em>FastAPI checks the room, and PostgreSQL stores every reading.</span></li>
+      <li class="fr"><b>Act</b><span><em>Back down, on change</em>A command reaches the relays and servos; the dashboard updates live.</span></li>
+    </ol>
+  </div>
+</section>
+
+<!-- 8 hardware -->
+<section class="s" data-id="hardware">
+  <style>
+    .hwg{position:absolute;left:96px;right:96px;bottom:110px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+    .hwg>div{background:#fff;border:1px solid var(--line);border-radius:24px;padding:24px 28px 26px;box-shadow:0 14px 40px rgba(13,27,42,.08);border-top:8px solid var(--steel)}
+    .hwg .tag{font-size:19px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--steel)}
+    .part{display:flex;flex-direction:column}.part>div{flex:1}
+    .hwg h3{margin-top:6px}
+    .hwg ul{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:14px}
+    .hwg li{font-size:25px;font-weight:700;line-height:1.2}
+    .hwg li small{display:block;font-size:20px;font-weight:500;color:var(--mute);margin-top:2px}
+  </style>
+  <div class="ttl" style="width:860px"><div class="when">Hardware</div><h2>The parts inside the maquette</h2><p>Every part belongs to one of three groups. The base of the model holds the controller, relays and power supply. Here it is in X-ray.</p><div class="chips"><span class="chip st">Sensors ×2 each, one set per room</span><span class="chip sg">Ready for 220 V through the relays</span></div></div>
+  <div class="hwg">
+    <div style="border-top-color:#415A77"><div class="tag">1 · Control and power</div><h3>The brain and the supply</h3>
+      <ul><li>ESP32-S3<small>Reads sensors, decides, drives outputs</small></li><li>8-channel relay<small>Switches the loads</small></li><li>12 V supply<small>One source for everything</small></li><li>2 × LM2596<small>Buck converters, step the voltage down</small></li></ul></div>
+    <div style="border-top-color:#778D7A"><div class="tag">2 · Sensors</div><h3>The senses</h3>
+      <ul><li>DHT22<small>Temperature and humidity</small></li><li>RCWL-0516<small>Motion radar</small></li><li>Flame sensor<small>Fire detection</small></li></ul></div>
+    <div style="border-top-color:#D4A24C"><div class="tag">3 · Actuators</div><h3>The hands</h3>
+      <ul><li>TEC1-12706 Peltier + fans<small>Cooling</small></li><li>SG90 servo<small>Door</small></li><li>12 V LED strip<small>Lighting</small></li><li>Buzzer<small>Alarm</small></li></ul></div>
+  </div>
+</section>
+
+<section class="s" data-id="hwctl">
+  <div class="ttl" style="width:860px"><div class="when">Hardware 1 of 3: Control and power</div><h2>Control: the brain of each block</h2><p>One controller decides, and the relays carry out its orders. Each has its own slide next.</p><div class="chips"><span class="chip st">Runs on the board, even if Wi-Fi is down</span></div></div>
+  <div class="parts" style="left:330px;right:330px;grid-template-columns:repeat(2,minmax(0,1fr))">
+    <div class="part"><img src="img/esp32.webp" alt="ESP32-S3 development board" onerror="this.style.background='#eef0f3'"><div><b>ESP32-S3</b><small>Reads the sensors, drives the relays and servos. Runs the fire response on the board itself, even if Wi-Fi or the server is down.</small></div></div>
+    <div class="part"><img src="img/relay.webp" alt="8-channel relay module" onerror="this.style.background='#eef0f3'"><div><b>8-channel relay</b><small>Switches the cooling, fans and lights; a real hall wires its 220 V loads here.</small></div></div>
+  </div>
+</section>
+
+<section class="s one" data-id="hwesp">
+  <div class="pane p" style="width:780px;padding:34px 44px 36px">
+    <div class="when" style="margin-bottom:8px">Control</div>
+    <h2>ESP32-S3</h2>
+    <div class="sens"><img src="img/esp32.webp" alt="ESP32-S3 development board"><p class="sline" style="margin:0">One board runs both rooms: it reads the sensors and drives the relays and servos.</p></div>
+    <div class="live"><div><small>Processor</small><b style="font-size:27px">Dual-core</b></div><div><small>Wireless</small><b style="font-size:27px">Wi-Fi + BLE</b></div><div><small>Pins used</small><b style="font-size:27px">17</b></div></div>
+  </div>
+</section>
+
+
+
+<section class="s one" data-id="hwrelay">
+  <div class="pane p" style="width:780px;padding:34px 44px 36px">
+    <div class="when" style="margin-bottom:8px">Control</div>
+    <h2>8-channel relay</h2>
+    <div class="sens"><img src="img/relay.webp" alt="8-channel relay module"><p class="sline" style="margin:0">The board sends a small signal, and the relay switches the load.</p></div>
+    <div class="live"><div><small>Channels</small><b>8</b></div><div><small>Switches</small><b>AC · fans · light</b></div></div>
+  </div>
+</section>
+
+
+
+<section class="s" data-id="hwsens">
+  <div class="sensfade"></div>
+  <div class="ttl" style="width:760px"><div class="when">Hardware 2 of 3</div><h2>Sensors</h2></div>
+  <div class="parts big" style="grid-template-columns:repeat(3,minmax(0,1fr));left:160px;right:160px;bottom:110px;gap:60px" id="sensRow">
+    <div class="part"><img src="img/dht22.webp" alt="DHT22 AM2302 temperature and humidity sensor" onerror="this.style.background='#eef0f3'"><div><b>DHT22</b><small>Temperature and humidity</small></div></div>
+    <div class="part"><img src="img/rcwl.webp" alt="RCWL-0516 microwave motion sensor" onerror="this.style.background='#eef0f3'"><div><b>RCWL-0516</b><small>Motion</small></div></div>
+    <div class="part"><img src="img/flame.webp" alt="Infrared flame sensor module" onerror="this.style.background='#eef0f3'"><div><b>Flame sensor</b><small>Fire</small></div></div>
+  </div>
+</section>
+
+<section class="s" data-id="hwact">
+  <div class="ttl" style="width:860px"><div class="when">Hardware 3 of 3: Actuators</div><h2>Actuators: four outputs per room</h2><p>What the controller switches: cooling, the door, the light and the alarm.</p><div class="chips"><span class="chip sg">Four outputs per room</span></div></div>
+  <div class="parts" style="left:96px;right:96px;grid-template-columns:repeat(4,minmax(0,1fr))">
+    <div class="part"><img src="img/ac.webp" alt="TEC1-12706 Peltier module with fans" onerror="this.style.background='#eef0f3'"><div><b>TEC1-12706 + fans</b><small>Peltier cooling module. The fans always run with it, never the cooler alone.</small></div></div>
+    <div class="part"><img src="img/servo.webp" alt="SG90 servo" onerror="this.style.background='#eef0f3'"><div><b>Door: SG90 servo</b><small>Opens 30 s before a lecture, locks when the room closes.</small></div></div>
+    <div class="part"><img src="img/led.webp" alt="12 V LED strip" onerror="this.style.background='#eef0f3'"><div><b>12 V LED strip</b><small>Room lighting on its own relay channel.</small></div></div>
+    <div class="part"><img src="img/buzzer.webp" alt="Buzzer" onerror="this.style.background='#eef0f3'"><div><b>Buzzer</b><small>Sounds in an emergency, and can be silenced.</small></div></div>
+  </div>
+</section>
+
+<section class="s one" data-id="hwac">
+  <div class="pane p" style="width:780px;padding:34px 44px 36px">
+    <div class="when" style="margin-bottom:8px">Actuators</div>
+    <h2>Peltier cooling</h2>
+    <div class="sens"><svg class="peltdiag" viewBox="0 -6 898 466" xmlns="http://www.w3.org/2000/svg"><defs>
+<linearGradient id="dfanG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3440"/><stop offset="1" stop-color="#151b23"/></linearGradient>
+<linearGradient id="dal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cfd6dd"/><stop offset=".45" stop-color="#f3f5f7"/><stop offset="1" stop-color="#c3cbd3"/></linearGradient>
+<linearGradient id="dalc" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b9d6ee"/><stop offset=".45" stop-color="#e6f1fa"/><stop offset="1" stop-color="#a9c9e4"/></linearGradient>
+<linearGradient id="dalh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f1c7b6"/><stop offset=".45" stop-color="#fbe6dc"/><stop offset="1" stop-color="#e8b39e"/></linearGradient>
+<radialGradient id="dscrew"><stop offset="0" stop-color="#f4f4f4"/><stop offset="1" stop-color="#9aa3ad"/></radialGradient>
+<marker id="dah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker>
+</defs><path d="M434,128 C450,40 510,30 560,8" fill="none" stroke="#1b1f24" stroke-width="5" stroke-linecap="round"/>
+<path d="M426,128 C410,40 350,30 300,10" fill="none" stroke="#c0392b" stroke-width="5" stroke-linecap="round"/>
+<path d="M150,115 l34,-26 h120 l-34,26 z" fill="#2a3340" stroke="#0d1b2a" stroke-width="2" stroke-linejoin="round"/>
+<path d="M270,115 l34,-26 v270 l-34,26 z" fill="#141a22" stroke="#0d1b2a" stroke-width="2" stroke-linejoin="round"/>
+<rect x="150" y="115" width="120" height="270" rx="0" fill="url(#dfanG)" stroke="#0d1b2a" stroke-width="2"/>
+<rect x="166" y="148" width="40" height="92" rx="5" fill="#0a0f15" stroke="#3a4552" stroke-width="2"/>
+<line x1="170" y1="171" x2="202" y2="171" stroke="#3a4552" stroke-width="2"/>
+<line x1="170" y1="194" x2="202" y2="194" stroke="#3a4552" stroke-width="2"/>
+<line x1="170" y1="217" x2="202" y2="217" stroke="#3a4552" stroke-width="2"/>
+<rect x="214" y="148" width="40" height="92" rx="5" fill="#0a0f15" stroke="#3a4552" stroke-width="2"/>
+<line x1="218" y1="171" x2="250" y2="171" stroke="#3a4552" stroke-width="2"/>
+<line x1="218" y1="194" x2="250" y2="194" stroke="#3a4552" stroke-width="2"/>
+<line x1="218" y1="217" x2="250" y2="217" stroke="#3a4552" stroke-width="2"/>
+<rect x="166" y="266" width="40" height="92" rx="5" fill="#0a0f15" stroke="#3a4552" stroke-width="2"/>
+<line x1="170" y1="289" x2="202" y2="289" stroke="#3a4552" stroke-width="2"/>
+<line x1="170" y1="312" x2="202" y2="312" stroke="#3a4552" stroke-width="2"/>
+<line x1="170" y1="335" x2="202" y2="335" stroke="#3a4552" stroke-width="2"/>
+<rect x="214" y="266" width="40" height="92" rx="5" fill="#0a0f15" stroke="#3a4552" stroke-width="2"/>
+<line x1="218" y1="289" x2="250" y2="289" stroke="#3a4552" stroke-width="2"/>
+<line x1="218" y1="312" x2="250" y2="312" stroke="#3a4552" stroke-width="2"/>
+<line x1="218" y1="335" x2="250" y2="335" stroke="#3a4552" stroke-width="2"/>
+<circle cx="158" cy="126" r="6" fill="url(#dscrew)" stroke="#0d1b2a" stroke-width="1.5"/>
+<circle cx="262" cy="126" r="6" fill="url(#dscrew)" stroke="#0d1b2a" stroke-width="1.5"/>
+<circle cx="158" cy="374" r="6" fill="url(#dscrew)" stroke="#0d1b2a" stroke-width="1.5"/>
+<circle cx="262" cy="374" r="6" fill="url(#dscrew)" stroke="#0d1b2a" stroke-width="1.5"/>
+<path d="M270,100 l34,-26 h150 l-34,26 z" fill="#e9edf1" stroke="#0d1b2a" stroke-width="2" stroke-linejoin="round"/>
+<path d="M420,100 l34,-26 v300 l-34,26 z" fill="#b8c0c9" stroke="#0d1b2a" stroke-width="2" stroke-linejoin="round"/>
+<rect x="270" y="100" width="150" height="300" rx="0" fill="url(#dalc)" stroke="#0d1b2a" stroke-width="2"/>
+<line x1="282.5" y1="100" x2="316.5" y2="74" stroke="#8a96a3" stroke-width="2.2"/>
+<line x1="295.0" y1="100" x2="329.0" y2="74" stroke="#8a96a3" stroke-width="2.2"/>
+<line x1="307.5" y1="100" x2="341.5" y2="74" stroke="#8a96a3" stroke-width="2.2"/>
+<line x1="320.0" y1="100" x2="354.0" y2="74" stroke="#8a96a3" stroke-width="2.2"/>
+<line x1="332.5" y1="100" x2="366.5" y2="74" stroke="#8a96a3" stroke-width="2.2"/>
+<line x1="345.0" y1="100" x2="379.0" y2="74" stroke="#8a96a3" stroke-width="2.2"/>
+<line x1="357.5" y1="100" x2="391.5" y2="74" stroke="#8a96a3" stroke-width="2.2"/>
+<line x1="370.0" y1="100" x2="404.0" y2="74" stroke="#8a96a3" stroke-width="2.2"/>
+<line x1="382.5" y1="100" x2="416.5" y2="74" stroke="#8a96a3" stroke-width="2.2"/>
+<line x1="395.0" y1="100" x2="429.0" y2="74" stroke="#8a96a3" stroke-width="2.2"/>
+<line x1="407.5" y1="100" x2="441.5" y2="74" stroke="#8a96a3" stroke-width="2.2"/>
+<path d="M280,120 v260" stroke="rgba(255,255,255,.55)" stroke-width="6" stroke-linecap="round"/>
+<path d="M420,130 l34,-26 h18 l-34,26 z" fill="#ffffff" stroke="#0d1b2a" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M438,130 l34,-26 v240 l-34,26 z" fill="#d9d4c4" stroke="#0d1b2a" stroke-width="1.6" stroke-linejoin="round"/>
+<rect x="420" y="130" width="18" height="240" rx="0" fill="#f7f5ee" stroke="#0d1b2a" stroke-width="1.6"/>
+<path d="M438,100 l34,-26 h150 l-34,26 z" fill="#e9edf1" stroke="#0d1b2a" stroke-width="2" stroke-linejoin="round"/>
+<path d="M588,100 l34,-26 v300 l-34,26 z" fill="#b8c0c9" stroke="#0d1b2a" stroke-width="2" stroke-linejoin="round"/>
+<rect x="438" y="100" width="150" height="300" rx="0" fill="url(#dalh)" stroke="#0d1b2a" stroke-width="2"/>
+<line x1="450.5" y1="100" x2="484.5" y2="74" stroke="#8a96a3" stroke-width="2.2"/>
+<line x1="463.0" y1="100" x2="497.0" y2="74" stroke="#8a96a3" stroke-width="2.2"/>
+<line x1="475.5" y1="100" x2="509.5" y2="74" stroke="#8a96a3" stroke-width="2.2"/>
+<line x1="488.0" y1="100" x2="522.0" y2="74" stroke="#8a96a3" stroke-width="2.2"/>
+<line x1="500.5" y1="100" x2="534.5" y2="74" stroke="#8a96a3" stroke-width="2.2"/>
+<line x1="513.0" y1="100" x2="547.0" y2="74" stroke="#8a96a3" stroke-width="2.2"/>
+<line x1="525.5" y1="100" x2="559.5" y2="74" stroke="#8a96a3" stroke-width="2.2"/>
+<line x1="538.0" y1="100" x2="572.0" y2="74" stroke="#8a96a3" stroke-width="2.2"/>
+<line x1="550.5" y1="100" x2="584.5" y2="74" stroke="#8a96a3" stroke-width="2.2"/>
+<line x1="563.0" y1="100" x2="597.0" y2="74" stroke="#8a96a3" stroke-width="2.2"/>
+<line x1="575.5" y1="100" x2="609.5" y2="74" stroke="#8a96a3" stroke-width="2.2"/>
+<path d="M448,120 v260" stroke="rgba(255,255,255,.55)" stroke-width="6" stroke-linecap="round"/>
+<path d="M588,115 l34,-26 h120 l-34,26 z" fill="#2a3340" stroke="#0d1b2a" stroke-width="2" stroke-linejoin="round"/>
+<path d="M708,115 l34,-26 v270 l-34,26 z" fill="#141a22" stroke="#0d1b2a" stroke-width="2" stroke-linejoin="round"/>
+<rect x="588" y="115" width="120" height="270" rx="0" fill="url(#dfanG)" stroke="#0d1b2a" stroke-width="2"/>
+<rect x="604" y="148" width="40" height="92" rx="5" fill="#0a0f15" stroke="#3a4552" stroke-width="2"/>
+<line x1="608" y1="171" x2="640" y2="171" stroke="#3a4552" stroke-width="2"/>
+<line x1="608" y1="194" x2="640" y2="194" stroke="#3a4552" stroke-width="2"/>
+<line x1="608" y1="217" x2="640" y2="217" stroke="#3a4552" stroke-width="2"/>
+<rect x="652" y="148" width="40" height="92" rx="5" fill="#0a0f15" stroke="#3a4552" stroke-width="2"/>
+<line x1="656" y1="171" x2="688" y2="171" stroke="#3a4552" stroke-width="2"/>
+<line x1="656" y1="194" x2="688" y2="194" stroke="#3a4552" stroke-width="2"/>
+<line x1="656" y1="217" x2="688" y2="217" stroke="#3a4552" stroke-width="2"/>
+<rect x="604" y="266" width="40" height="92" rx="5" fill="#0a0f15" stroke="#3a4552" stroke-width="2"/>
+<line x1="608" y1="289" x2="640" y2="289" stroke="#3a4552" stroke-width="2"/>
+<line x1="608" y1="312" x2="640" y2="312" stroke="#3a4552" stroke-width="2"/>
+<line x1="608" y1="335" x2="640" y2="335" stroke="#3a4552" stroke-width="2"/>
+<rect x="652" y="266" width="40" height="92" rx="5" fill="#0a0f15" stroke="#3a4552" stroke-width="2"/>
+<line x1="656" y1="289" x2="688" y2="289" stroke="#3a4552" stroke-width="2"/>
+<line x1="656" y1="312" x2="688" y2="312" stroke="#3a4552" stroke-width="2"/>
+<line x1="656" y1="335" x2="688" y2="335" stroke="#3a4552" stroke-width="2"/>
+<circle cx="596" cy="126" r="6" fill="url(#dscrew)" stroke="#0d1b2a" stroke-width="1.5"/>
+<circle cx="700" cy="126" r="6" fill="url(#dscrew)" stroke="#0d1b2a" stroke-width="1.5"/>
+<circle cx="596" cy="374" r="6" fill="url(#dscrew)" stroke="#0d1b2a" stroke-width="1.5"/>
+<circle cx="700" cy="374" r="6" fill="url(#dscrew)" stroke="#0d1b2a" stroke-width="1.5"/>
+<path d="M136,230 H30" stroke="#2f7fc1" stroke-width="10" marker-end="url(#dah)" fill="none"/>
+<text x="70" y="196" text-anchor="middle" font-size="22" font-weight="800" fill="#2f7fc1">Cool air</text>
+<text x="70" y="282" text-anchor="middle" font-size="19" fill="#5b6b7c">into the room</text>
+<path d="M758,230 H858" stroke="#c4532d" stroke-width="10" marker-end="url(#dah)" fill="none"/>
+<text x="808" y="196" text-anchor="middle" font-size="22" font-weight="800" fill="#c4532d">Heat out</text>
+<text x="808" y="282" text-anchor="middle" font-size="19" fill="#5b6b7c">to outside</text>
+<text x="345" y="448" text-anchor="middle" font-size="22" font-weight="800" fill="#2f7fc1">Cold side</text>
+<text x="513" y="448" text-anchor="middle" font-size="22" font-weight="800" fill="#c4532d">Hot side</text>
+<text x="210" y="448" text-anchor="middle" font-size="18" fill="#5b6b7c">Fan</text>
+<text x="648" y="448" text-anchor="middle" font-size="18" fill="#5b6b7c">Fan</text>
+<rect x="324" y="-2" width="210" height="36" rx="18" fill="#0d1b2a"/>
+<text x="429" y="23" text-anchor="middle" font-size="18" font-weight="700" fill="#F4F1DE">TEC1-12706 · 12 V</text>
+</svg><p class="sline" style="margin:0">A relay switches the TEC1-12706 Peltier module, and the fans always run with it.</p></div>
+    <div class="live"><div><small>Switches on</small><b style="font-size:27px">25 °C</b></div><div><small>Switches off</small><b style="font-size:27px">24 °C</b></div><div><small>Fans</small><b style="font-size:27px">Always</b></div></div>
+  </div>
+</section>
+
+<section class="s one" data-id="hwservo">
+  <div class="pane p" style="width:780px;padding:34px 44px 36px">
+    <div class="when" style="margin-bottom:8px">Actuators</div>
+    <h2>SG90 servo</h2>
+    <div class="sens"><img src="img/servo.webp" alt="SG90 servo"><p class="sline" style="margin:0">The board drives the door servo directly, with no relay.</p></div>
+    <div class="live"><div><small>Before a lecture</small><b style="font-size:27px">30 s</b></div><div><small>Room closes</small><b style="font-size:27px">Locks</b></div><div><small>Fire</small><b style="font-size:27px">Opens</b></div></div>
+  </div>
+</section>
+
+<!-- 9 dht -->
+<section class="s one" data-id="dht">
+  <div class="pane p" style="width:780px;padding:34px 44px 36px">
+    <div class="when" style="margin-bottom:8px">Sensor 1 · Temperature and humidity</div>
+    <h2>DHT22</h2>
+    <div class="sens"><img src="img/dht22.webp" alt="DHT22 sensor"><p class="sline" style="margin:0">Measures temperature and humidity.</p></div>
+    <div class="live"><div><small>Classroom now</small><b id="dhtT">24.0 °C</b></div><div><small>AC</small><b id="dhtA">Off</b></div></div>
+  </div>
+</section>
+
+<!-- 10 rcwl -->
+<section class="s one" data-id="rcwl">
+  <div class="pane p" style="width:780px;padding:34px 44px 36px">
+    <div class="when" style="margin-bottom:8px">Sensor 2 · Motion</div>
+    <h2>RCWL-0516</h2>
+    <div class="sens"><img src="img/rcwl.webp" alt="RCWL-0516 motion sensor"><p class="sline" style="margin:0">A microwave radar: works in the dark and is not fooled by heat.</p></div>
+    <div class="live"><div><small>Motion in the hall</small><b id="rcM">Yes</b></div><div><small>Lights and AC</small><b id="rcL">On</b></div></div>
+  </div>
+</section>
+
+<!-- 11 flame -->
+<section class="s one" data-id="flame">
+  <div class="pane p" style="width:780px;padding:34px 44px 36px">
+    <div class="when" style="margin-bottom:8px">Sensor 3 · Fire</div>
+    <h2>Flame sensor</h2>
+    <div class="sens"><img src="img/flame.webp" alt="Flame sensor"><p class="sline" style="margin:0">An IR receiver that sees a flame far faster than smoke or heat.</p></div>
+    <div class="kv" style="margin-top:20px"><div><b>Threshold</b><span>Set in code, read from the analog pin A0.</span></div></div>
+  </div>
+</section>
+
+<!-- 12 flow A -->
+<section class="s" data-id="flowA">
+  <div class="ttl" style="width:1700px"><div class="when">Sensors and actions</div><h2>Flowchart: temperature and humidity</h2></div>
+  <div class="fcs" id="fcA" style="grid-template-columns:1fr;top:290px"></div>
+</section>
+
+<!-- 13 flow B -->
+<section class="s" data-id="flowB">
+  <div class="ttl"><div class="when">Sensors and actions</div><h2>Flowcharts: motion and flame</h2></div>
+  <div class="fcs" id="fcB"></div>
+</section>
+
+<!-- 14 maquette -->
+<section class="s" data-id="maquette">
+  <div class="pane p" style="width:780px;padding:36px 44px">
+    <div class="when">The maquette</div>
+    <h2>Our CAD model</h2>
+    <div class="kv" style="gap:14px;margin-top:22px">
+      <div><b>Scale model</b><span style="font-size:24px">A lecture hall and a classroom, designed in CAD, then built.</span></div>
+      <div><b>Live</b><span style="font-size:24px">It reacts to the system. Drag it to turn it.</span></div>
+    </div>
+    <div class="chips" style="margin-top:22px"><button class="btn" id="xrayBtn">See inside the base</button><button class="btn" id="topBtn">View from above</button></div>
+  </div>
+</section>
+
+<!-- 15 subsystems -->
+<section class="s" data-id="inside">
+  <div class="pane p" style="width:780px;padding:36px 44px">
+    <div class="when">Inside the maquette</div>
+    <h2>What sits where</h2>
+    <div class="kv" style="gap:14px;margin-top:22px">
+      <div><b>Each room</b><span style="font-size:24px">DHT22, RCWL-0516 and flame sensor, buzzer, door servo, LED strip, TEC1-12706 Peltier and fans.</span></div>
+      <div><b>Basement, shared</b><span style="font-size:24px">ESP32-S3, 8-channel relay, 12 V supply and two LM2596 converters.</span></div>
+      <div><b>Two rooms</b><span style="font-size:24px">Classroom and Hall 1 each run their own schedule, sensors and outputs.</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="s" data-id="subsys">
+  <div class="pane p">
+    <div class="when">What each room drives</div>
+    <h2>Four outputs per room</h2>
+    <ol class="steps" id="subSteps">
+      <li><b>AC</b><span><em>TEC1-12706 Peltier and fans</em>The cooling unit. The fans always run with it, never the cooler alone.</span></li>
+      <li><b>Door</b><span><em>SG90 servo</em>Opens 30 s before a lecture, locks when the room closes.</span></li>
+      <li><b>Light</b><span><em>12 V LED strip</em>Room lighting on its own relay channel.</span></li>
+      <li><b>Alarm</b><span><em>Buzzer</em>Sounds in an emergency, and can be silenced.</span></li>
+    </ol>
+  </div>
+</section>
+
+<!-- 16 wiring -->
+<section class="s" data-id="split">
+
+  <div class="pane p r">
+
+    <div class="when">Board and server</div>
+
+    <h2 style="font-size:62px">Who does what</h2>
+
+    <ol class="steps" id="spSteps">
+
+      <li><b>Board</b><span><em>Fast and local</em>Reads the sensors, switches the relays and servos, and runs the fire response by itself.</span></li>
+
+      <li><b>Server</b><span><em>Smart and shared</em>Checks the timetable, stores every reading and serves the dashboard, including manual control.</span></li>
+
+      <li class="fr"><b>Rule</b><span><em>An emergency never waits</em>With Wi-Fi or the server down, the board still turns the AC off, opens the door, switches the lights on and sounds the buzzer.</span></li>
+
+    </ol>
+
+  </div>
+
+</section>
+
+
+
+<section class="s" data-id="timing">
+
+  <style>.tm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:26px}.tm>div{padding:16px 18px;border-radius:18px;background:#fff;border:1px solid var(--line)}section[data-id^="fut"] .steps li{grid-template-columns:150px 1fr}section[data-id^="fut"] .steps li b{font-size:20px}
+.tm b{display:block;font-size:64px;font-weight:800;letter-spacing:-.03em;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}.tm small{display:block;margin-top:10px;font-size:26px;line-height:1.25;color:var(--mute)}.tm .hot b{color:#9b3b27}</style>
+
+  <div class="pane p r" style="width:760px">
+
+    <div class="when">Timing</div>
+
+    <h2 style="font-size:62px">Sensor timing</h2>
+
+    <div class="tm" style="grid-template-columns:1fr">
+      <div class="hot"><b>50 ms</b><small>Flame sensor: read every 50 ms</small></div>
+      <div><b>300 ms</b><small>RCWL-0516: motion must hold steady</small></div>
+      <div><b>2.5 s</b><small>DHT22: temperature and humidity read</small></div>
+
+    </div>
+
+    
+
+  </div>
+
+</section>
+
+
+
+<section class="s" data-id="wiring">
+  <div class="ttl" style="top:88px;width:1700px"><div class="when">Wiring</div><h2>From one 12 V supply to every load</h2></div>
+  <div class="wr" id="wr1" data-st="1">
+    <div class="wrsvg"><svg viewBox="0 -16 1792 700" width="100%" height="100%" font-family="Inter,sans-serif"><g class="gx g1"><rect x="0" y="270" width="250" height="150" rx="14" fill="#fff" stroke="#b5532f" stroke-width="2.5"/><text x="125" y="304" text-anchor="middle" font-size="24" font-weight="800" fill="#b5532f">PSU 12 V 20 A</text><text x="125" y="332" text-anchor="middle" font-size="18" fill="#5b6b7c">S-240-12</text><text x="125" y="356" text-anchor="middle" font-size="18" fill="#5b6b7c">9-port strip</text></g><g class="gx g1"><rect x="340" y="110" width="230" height="100" rx="14" fill="#fff" stroke="#415A77" stroke-width="2.5"/><text x="455" y="144" text-anchor="middle" font-size="24" font-weight="800" fill="#0d1b2a">LM2596 #1</text><text x="455" y="172" text-anchor="middle" font-size="16" fill="#5b6b7c">+5V_ACT (coils, servos)</text></g><g class="gx g1"><rect x="340" y="480" width="230" height="100" rx="14" fill="#fff" stroke="#2f7d6b" stroke-width="2.5"/><text x="455" y="514" text-anchor="middle" font-size="24" font-weight="800" fill="#0d1b2a">LM2596 #2</text><text x="455" y="542" text-anchor="middle" font-size="16" fill="#5b6b7c">+5V_LOG (ESP + RCWL)</text></g><path class="gx g1 fl" d="M250,345 H300 V160 H340" fill="none" stroke="#b5532f" stroke-width="4" stroke-linejoin="round"/><path class="gx g1 fl" d="M300,345 V530 H340" fill="none" stroke="#b5532f" stroke-width="4" stroke-linejoin="round"/><text class="gx g1" x="300" y="372" text-anchor="end" font-size="16" font-weight="700" fill="#b5532f">+12V_BCK</text><path class="gx g1 g4 fl" d="M125,270 V18 H1250 V100" fill="none" stroke="#b5532f" stroke-width="4" stroke-linejoin="round"/><text class="gx g1 g4" x="640" y="8" text-anchor="middle" font-size="17" font-weight="700" fill="#b5532f">+12V_RLY straight to the relay COM pins</text><path class="gx g1 g3 fl" d="M570,160 H640 V175 H1060 V125 H1110" fill="none" stroke="#415A77" stroke-width="4" stroke-linejoin="round"/><text class="gx g1 g3" x="850" y="168" text-anchor="middle" font-size="16" font-weight="700" fill="#415A77">+5V_ACT</text><path class="gx g1 g2 fl" d="M640,175 V600 H680" fill="none" stroke="#415A77" stroke-width="4" stroke-linejoin="round"/><path class="gx g1 g2 fl" d="M570,530 H620 V420 H680" fill="none" stroke="#2f7d6b" stroke-width="4" stroke-linejoin="round"/><text class="gx g1 g2" x="640" y="446" text-anchor="end" font-size="16" font-weight="700" fill="#2f7d6b">+5V_LOG</text><g class="gx g2"><rect x="680" y="34" width="320" height="108" rx="14" fill="#fff" stroke="#415A77" stroke-width="2.5"/><text x="840" y="68" text-anchor="middle" font-size="24" font-weight="800" fill="#0d1b2a">Sensors in</text><text x="840" y="96" text-anchor="middle" font-size="19" fill="#5b6b7c">DHT22 x2 · RCWL-0516 x2</text><text x="840" y="120" text-anchor="middle" font-size="19" fill="#5b6b7c">Flame x2 (analog)</text></g><path class="gx g2 fl" d="M840,200 V142" fill="none" stroke="#0d1b2a" stroke-width="4" stroke-linejoin="round"/><g class="gx g2"><rect x="680" y="200" width="320" height="300" rx="16" fill="#0d1b2a"/><text x="840" y="246" text-anchor="middle" font-size="27" font-weight="800" fill="#fff">ESP32-S3-N16R8</text><text x="840" y="275" text-anchor="middle" font-size="17" fill="#9fb4cc">3.3 V logic · 240 MHz dual-core</text><text x="840" y="325" text-anchor="middle" font-size="19" fill="#fff">In: GPIO 15 · 5 · 6 · 7 · 8 · 9</text><text x="840" y="357" text-anchor="middle" font-size="19" fill="#fff">PWM: GPIO 12 · 13 (doors)</text><text x="840" y="389" text-anchor="middle" font-size="19" fill="#fff">Buzzers: GPIO 10 · 11</text><text x="840" y="446" text-anchor="middle" font-size="19" font-weight="700" fill="#e6c9a8">Out to relays: 1 · 2 · 40 · 20 · 4 · 16</text></g><path class="gx g2 fl" d="M840,500 V555" fill="none" stroke="#0d1b2a" stroke-width="4" stroke-linejoin="round"/><g class="gx g2"><rect x="680" y="555" width="320" height="100" rx="14" fill="#fff" stroke="#415A77" stroke-width="2.5"/><text x="840" y="589" text-anchor="middle" font-size="22" font-weight="800" fill="#0d1b2a">Servos x2 · Buzzers x2</text><text x="840" y="617" text-anchor="middle" font-size="17" fill="#5b6b7c">SG90 via 330 Ω on GPIO 12 / 13</text></g><g class="gx g3"><rect x="1110" y="100" width="280" height="420" rx="16" fill="#fff" stroke="#415A77" stroke-width="2.5"/><text x="1250" y="132" text-anchor="middle" font-size="21" font-weight="800" fill="#0d1b2a">HW-281 relay · 6 of 8</text></g><path class="gx g3 fl" d="M1000,235 C1050,235 1060,164 1110,164" fill="none" stroke="#0d1b2a" stroke-width="4" stroke-linejoin="round"/><text class="gx g3" x="1125" y="171" font-size="19" font-weight="700" fill="#0d1b2a">CH1</text><text class="gx g3" x="1380" y="171" text-anchor="end" font-size="16" fill="#5b6b7c">GPIO 1</text><path class="gx g4 fl" d="M1390,164 H1480" fill="none" stroke="#b5532f" stroke-width="4" stroke-linejoin="round"/><g class="gx g4"><rect x="1480" y="136" width="312" height="56" rx="14" fill="#fff" stroke="#b5532f" stroke-width="2.5"/><text x="1636" y="172" text-anchor="middle" font-size="20" font-weight="800" fill="#0d1b2a">TEC 1 · Classroom</text></g><path class="gx g3 fl" d="M1000,275 C1050,275 1060,229 1110,229" fill="none" stroke="#0d1b2a" stroke-width="4" stroke-linejoin="round"/><text class="gx g3" x="1125" y="236" font-size="19" font-weight="700" fill="#0d1b2a">CH2</text><text class="gx g3" x="1380" y="236" text-anchor="end" font-size="16" fill="#5b6b7c">GPIO 2</text><path class="gx g4 fl" d="M1390,229 H1480" fill="none" stroke="#b5532f" stroke-width="4" stroke-linejoin="round"/><g class="gx g4"><rect x="1480" y="201" width="312" height="56" rx="14" fill="#fff" stroke="#b5532f" stroke-width="2.5"/><text x="1636" y="237" text-anchor="middle" font-size="20" font-weight="800" fill="#0d1b2a">TEC 2 · Hall</text></g><path class="gx g3 fl" d="M1000,315 C1050,315 1060,294 1110,294" fill="none" stroke="#0d1b2a" stroke-width="4" stroke-linejoin="round"/><text class="gx g3" x="1125" y="301" font-size="19" font-weight="700" fill="#0d1b2a">CH3</text><text class="gx g3" x="1380" y="301" text-anchor="end" font-size="16" fill="#5b6b7c">GPIO 40</text><path class="gx g4 fl" d="M1390,294 H1480" fill="none" stroke="#b5532f" stroke-width="4" stroke-linejoin="round"/><g class="gx g4"><rect x="1480" y="266" width="312" height="56" rx="14" fill="#fff" stroke="#b5532f" stroke-width="2.5"/><text x="1636" y="302" text-anchor="middle" font-size="20" font-weight="800" fill="#0d1b2a">FAN 1 · Classroom</text></g><path class="gx g3 fl" d="M1000,355 C1050,355 1060,359 1110,359" fill="none" stroke="#0d1b2a" stroke-width="4" stroke-linejoin="round"/><text class="gx g3" x="1125" y="366" font-size="19" font-weight="700" fill="#0d1b2a">CH4</text><text class="gx g3" x="1380" y="366" text-anchor="end" font-size="16" fill="#5b6b7c">GPIO 20</text><path class="gx g4 fl" d="M1390,359 H1480" fill="none" stroke="#b5532f" stroke-width="4" stroke-linejoin="round"/><g class="gx g4"><rect x="1480" y="331" width="312" height="56" rx="14" fill="#fff" stroke="#b5532f" stroke-width="2.5"/><text x="1636" y="367" text-anchor="middle" font-size="20" font-weight="800" fill="#0d1b2a">FAN 2 · Hall</text></g><path class="gx g3 fl" d="M1000,395 C1050,395 1060,424 1110,424" fill="none" stroke="#0d1b2a" stroke-width="4" stroke-linejoin="round"/><text class="gx g3" x="1125" y="431" font-size="19" font-weight="700" fill="#0d1b2a">CH5</text><text class="gx g3" x="1380" y="431" text-anchor="end" font-size="16" fill="#5b6b7c">GPIO 4</text><path class="gx g4 fl" d="M1390,424 H1480" fill="none" stroke="#b5532f" stroke-width="4" stroke-linejoin="round"/><g class="gx g4"><rect x="1480" y="396" width="312" height="56" rx="14" fill="#fff" stroke="#b5532f" stroke-width="2.5"/><text x="1636" y="432" text-anchor="middle" font-size="20" font-weight="800" fill="#0d1b2a">LED 1 · Classroom</text></g><path class="gx g3 fl" d="M1000,435 C1050,435 1060,489 1110,489" fill="none" stroke="#0d1b2a" stroke-width="4" stroke-linejoin="round"/><text class="gx g3" x="1125" y="496" font-size="19" font-weight="700" fill="#0d1b2a">CH6</text><text class="gx g3" x="1380" y="496" text-anchor="end" font-size="16" fill="#5b6b7c">GPIO 16</text><path class="gx g4 fl" d="M1390,489 H1480" fill="none" stroke="#b5532f" stroke-width="4" stroke-linejoin="round"/><g class="gx g4"><rect x="1480" y="461" width="312" height="56" rx="14" fill="#fff" stroke="#b5532f" stroke-width="2.5"/><text x="1636" y="497" text-anchor="middle" font-size="20" font-weight="800" fill="#0d1b2a">LED 2 · Hall</text></g><text class="gx g4" x="1636" y="128" text-anchor="middle" font-size="18" font-weight="800" fill="#b5532f">Loads (12 V, switched by relay)</text></svg></div>
+    <div class="wrside"><div class="wrstages" id="wrStages">
+      <div class="on" data-st="1"><div class="th"><img src="img/psu.webp" alt="12 V supply"><img src="img/lm2596.webp" alt="LM2596"></div><div><h4><i>1</i>Power</h4><p>One 12 V supply and two LM2596 converters: 5 V for coils and servos, a clean 5 V for the ESP32.</p></div></div>
+      <div data-st="2"><div class="th"><img src="img/esp32.webp" alt="ESP32-S3"></div><div><h4><i>2</i>Brain</h4><p>The ESP32-S3 reads all six sensors and drives the servos and buzzers directly.</p></div></div>
+      <div data-st="3"><div class="th"><img src="img/relay.webp" alt="8-channel relay"></div><div><h4><i>3</i>Switching</h4><p>Six GPIO lines drive the relays. Each one switches 12 V to a single load.</p></div></div>
+      <div data-st="4"><div class="th"><img src="img/ac.webp" alt="TEC1-12706 and fans"><img src="img/led.webp" alt="LED strip"></div><div><h4><i>4</i>Loads</h4><p>Peltier cooling with fans, LED strip, door servo and buzzer in each room.</p></div></div>
+    </div></div>
+    <div class="wrhint">Press S for the original schematic</div>
+  </div>
+  <div class="wrimg" id="wrImg1"><img src="img/schematic.jpg" alt="Full wiring schematic"></div>
+</section>
+
+
+
+
+
+
+
+<!-- 17 lecture -->
+<section class="s" data-id="lecture">
+  <div class="pane p">
+    <div class="when">Control system</div>
+    <h2>One lecture, step by step</h2>
+    <ol class="steps" id="lecSteps">
+      <li><b>0 s</b><span><em>AC allowed</em>Cooling starts if the room is above 25 °C.</span></li>
+      <li><b>30 s</b><span><em>Room ready</em>Lights on, door opens, students arrive.</span></li>
+      <li><b>60 s</b><span><em>Lecture</em>Runs for its time slot.</span></li>
+      <li><b>End</b><span><em>Next lecture?</em>Yes: stay open. No: close after 30 s.</span></li>
+    </ol>
+  </div>
+</section>
+
+<!-- 18 simulation -->
+<section class="s" data-id="sim">
+  <div class="simtop"><div class="clock" id="sClock">07:45</div><div><h2>Play the whole day</h2><p>Simulated with the controller's own rules. Drag the timeline, or trigger an event.</p></div></div>
+  <div class="banner" id="sBanner" style="left:720px;top:262px"></div>
+  <div class="side p">
+    <div class="rc" id="sR1"></div>
+    <div class="rc" id="sR2"></div>
+    <div class="en"><small>Hours with power on today, simulated</small>
+      <div class="row"><span>Smart</span><i id="eS"></i><b id="eSt">0.0 h</b></div>
+      <div class="row"><span>By hand</span><i class="m" id="eM"></i><b id="eMt">0.0 h</b></div>
+      <div class="sv" id="eSv">0% saved</div>
+      <p class="est">Smart: lights 0.2 kW and AC 0.8 kW, only when needed. By hand: everything stays on from 15 min before the first lecture until 1 h after the last.</p></div>
+  </div>
+  <div class="tl">
+    <div class="ctr">
+      <button class="btn pri" id="sPlay">Pause</button>
+      <button class="btn" data-spd="4">1×</button><button class="btn" data-spd="12">3×</button><button class="btn" data-spd="30">8×</button>
+      <span class="sp"></span>
+      <button class="btn" id="sAbs">Lecturer absent</button>
+      <button class="btn warn" id="sFire">Fire in Classroom</button>
+      <button class="btn" id="sIntr">Intruder at night</button>
+    </div>
+    <div class="track" id="sTrack"></div>
+    <div class="evs" id="sLog"></div>
+  </div>
+</section>
+
+<!-- 19 modes -->
+<section class="s" data-id="modes">
+  <div class="pane p" style="width:720px">
+    <div class="when">Two modes</div>
+    <h2>Auto, On or Off</h2>
+    <p style="margin-top:18px;font-size:25px">The schedule and sensors run the rooms. From the dashboard any device can be set to Auto, On or Off. Try it: each button cycles Auto → On → Off.</p>
+    <div class="mtab" id="mtab"></div>
+    <div class="chips"><button class="btn pri" id="allAuto">All Auto</button><button class="btn" id="allOff">All off</button></div>
+    <p class="small mute" style="margin-top:16px">An emergency overrides both modes, except the buzzer, which can be silenced.</p>
+  </div>
+</section>
+
+<!-- 20 emergency -->
+<section class="s" data-id="fire">
+  <div class="banner" id="fBanner" style="left:1330px">FIRE in the Classroom: doors open, power cut, evacuate</div>
+  <div class="pane p">
+    <div class="when">Emergency</div>
+    <h2>Fire protocol</h2>
+    <ol class="steps" id="fireSteps">
+      <li class="fr"><b>0 ms</b><span><em>Flame seen twice in a row</em>Confirmed on two readings, 50 ms apart.</span></li>
+      <li class="fr"><b>Now</b><span><em>AC off, door open, lights on, buzzer on</em>Runs on the board itself, even if Wi-Fi or the server is down.</span></li>
+      <li class="fr"><b>After</b><span><em>Evacuate, or let responders in</em>During a lecture the open door is for evacuation. In an empty room it alerts staff.</span></li>
+    </ol>
+  </div>
+</section>
+
+<!-- 21 evening -->
+<section class="s" data-id="evening">
+  <div class="pane p">
+    <div class="when">End of the day</div>
+    <h2>Closing time</h2>
+    <ol class="steps" id="eveSteps">
+      <li><b>1</b><span><em>Last lecture ends</em>No lecture after it in the schedule.</span></li>
+      <li><b>2</b><span><em>Wait 30 s</em>Time for the last people to leave.</span></li>
+      <li><b>3</b><span><em>Room closes</em>Door locks, lights and AC off.</span></li>
+      <li><b>4</b><span><em>Motion still watched</em>Motion in a locked room: security alert, lights on for 30 s.</span></li>
+    </ol>
+    <p class="small" style="margin-top:18px">Overnight, the dashboard's All off button switches every device off and locks every door in one click.</p>
+  </div>
+</section>
+
+<!-- 22 dashboard -->
+<section class="s" data-id="dash">
+  <div class="ttl"><div class="when">Software</div><h2>The dashboard, in 2D and 3D</h2></div>
+  <div class="shots">
+    <div class="shot"><img src="img/dash2d.jpg" alt="2D dashboard with both rooms side by side, live readings and manual controls"><div><b>2D view</b><span>Live readings, schedule, events and manual control.</span></div></div>
+    <div class="shot"><img src="img/lecture3d.jpg" alt="3D dashboard of the maquette with lights and AC on"><div><b>3D view</b><span>This same model, driven by real sensor data.</span></div></div>
+  </div>
+</section>
+
+<!-- 23 backend -->
+<section class="s" data-id="backend">
+  <div class="pane p">
+    <div class="when">Backend and database</div>
+    <h2>Backend services</h2>
+    <div class="kv">
+      <div><b>MQTT · Mosquitto</b><span>Carries readings every second and commands back to the board, with online and offline status.</span></div>
+      <div><b>FastAPI</b><span>Runs the schedule logic for each room and serves the dashboard and its API.</span></div>
+      <div><b>PostgreSQL</b><span>Stores rooms, schedule, every reading, device status and emergency events.</span></div>
+    </div>
+  </div>
+</section>
+
+
+
+<section class="s" data-id="challenges">
+  <div class="ttl"><div class="when">Engineering challenges</div><h2>Challenges we designed for</h2></div>
+  <div class="grid2" style="top:330px"><div class="cards">
+    <div class="card"><b>Challenge 1</b><h3>Trustworthy sensing</h3><p>Sensor readings shift with power and surroundings. We calibrate at start-up and confirm every event before acting on it.</p></div>
+    <div class="card"><b>Challenge 2</b><h3>Many devices, one controller</h3><p>Six sensors and ten outputs share one board. Careful pin planning and separate power rails keep logic and loads apart.</p></div>
+    <div class="card"><b>Challenge 3</b><h3>Staying in sync</h3><p>Board, broker, server and dashboard must agree in real time. MQTT with online and offline status keeps every screen current.</p></div>
+    <div class="card"><b>Challenge 4</b><h3>Safety without the network</h3><p>A fire response cannot wait for Wi-Fi or a server, so the emergency logic runs on the board itself.</p></div>
+  </div></div>
+</section>
+
+<!-- 25 impact -->
+<section class="s" data-id="impact">
+  <div class="pane r p">
+    <div class="when">Impact</div>
+    <h2>112 empty hours every week</h2>
+    <p style="margin-top:22px">Across the 6 surveyed rooms, 112 of 288 timetable hours a week (38.9%) sit empty. Each block is one week: a month is four blocks, a 14-week semester fourteen.</p>
+    <div class="live"><div><small>Per month</small><b>448 h</b></div><div><small>Per semester</small><b>1,568 h</b></div></div>
+    <p class="small mute" style="margin-top:20px">Every one of these hours, the system switches the lights and AC off by itself.</p>
+  </div>
+</section>
+
+<!-- 26 deploy -->
+<section class="s" data-id="deploy">
+  <div class="pane p">
+    <div class="when">A real building</div>
+    <h2>Scalability</h2>
+    <div class="kv">
+      <div><b>One ESP32 covers</b><span>2 halls as built, using 17 of its pins. With a 16-channel relay board and an I/O expander, about 4.</span></div>
+      <div><b>What we would need</b><span>220 V relays wired into existing circuits by an electrician, Wi-Fi in every hall, one server, and approval from facilities and fire safety.</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="s" data-id="future">
+
+  <style>
+
+    .fg{position:absolute;left:96px;right:96px;bottom:130px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}
+
+    .fg>div{background:rgba(255,255,255,.94);border:3px dashed var(--steel);border-radius:28px;padding:32px 34px 36px;min-height:300px}
+
+    .fg h3{font-size:40px;margin:0 0 16px}
+
+    .fg p{font-size:29px;line-height:1.35;margin:0}
+
+    .fg i{font-style:normal;font-weight:800;color:inherit;margin-right:8px}
+
+  </style>
+
+  <div class="ttl" style="width:860px"><div class="when">Next semester</div><h2>Future scope</h2><p>Four directions we have planned beyond the working prototype.</p></div>
+
+  <div class="fg">
+
+    <div style="border-color:#7d6f1f"><h3><i>1</i>Research</h3><p>Anomaly detection and SNMP, from published work.</p></div>
+
+    <div style="border-color:#1B263B"><h3><i>2</i>GNS3 network</h3><p>Simulated faculty floor.</p></div>
+
+    <div style="border-color:#bfae4a"><h3><i>3</i>SNMP monitoring</h3><p>Switch ports, uptime, device health.</p></div>
+
+    <div style="border-color:#c8553d"><h3><i>4</i>AI analytics &amp; actions</h3><p>Anomaly detection on sensor_readings.</p></div>
+
+  </div>
+
+</section>
+
+<section class="s" data-id="fut1" style="--fc:#7d6f1f">
+  <div class="fhead"><div class="when">Future scope 1 of 4</div><h2>Research</h2><p>Before building more, we want to see how published work handles the same problems.</p></div>
+  <div class="fduo">
+    <div><b>Anomalies</b><h3>Spotting what is not normal</h3><p>How other systems detect faulty sensors and unusual readings.</p></div>
+    <div><b>SNMP</b><h3>Watching the network</h3><p>The standard protocol for asking network devices how they are doing.</p></div>
+  </div>
+</section>
+
+
+
+<section class="s" data-id="fut2" style="--fc:#1B263B">
+  <div class="fhead"><div class="when">Future scope 2 of 4</div><h2>GNS3 network</h2><p>GNS3 is a network simulator. We would build a virtual faculty floor in it, so the network side can be tested without real switches.</p></div>
+  <div class="fflow">
+    <div><b>Build</b><h3>A simulated faculty floor</h3><p>Virtual switches and devices laid out like a real floor.</p></div><span>&rarr;</span>
+    <div><b>Connect</b><h3>Our system on top</h3><p>Run the project's data across the simulated network.</p></div><span>&rarr;</span>
+    <div><b>Test</b><h3>Before the real thing</h3><p>Try failures and changes safely, with no real equipment.</p></div>
+  </div>
+</section>
+
+
+
+<section class="s" data-id="fut3" style="--fc:#8a7a22">
+  <div class="fhead" style="width:820px"><div class="when">Future scope 3 of 4</div><h2>SNMP monitoring</h2><p>SNMP lets us ask network devices for their status. We would watch the network the way we already watch the rooms.</p></div>
+  <div class="ftiles">
+    <div><strong>Ports</strong><div><h3>Switch ports</h3><p>Which ports are up and which are down.</p></div></div>
+    <div><strong>Uptime</strong><div><h3>How long devices have run</h3><p>A restart shows up straight away.</p></div></div>
+    <div><strong>Health</strong><div><h3>Device health</h3><p>An early warning when a device is struggling.</p></div></div>
+  </div>
+</section>
+
+
+
+<section class="s" data-id="fut4" style="--fc:#c8553d">
+  <div class="fhead"><div class="when">Future scope 4 of 4</div><h2>AI analytics &amp; actions</h2><p>Every reading is already stored. A model could learn what normal looks like.</p></div>
+  <div class="fpipe">
+    <div><i>1</i><div><h3>Learn normal behaviour</h3><p>Train on the stored readings.</p></div></div>
+    <div><i>2</i><div><h3>Detect anomalies</h3><p>Flag readings that do not fit.</p></div></div>
+    <div><i>3</i><div><h3>Act on them</h3><p>Alert staff on the dashboard.</p></div></div>
+  </div>
+</section>
+
+
+<!-- 28 thanks -->
+<section class="s" data-id="thanks">
+  <div class="thanks"><h1 id="thxT">Thank you</h1><div class="q">Questions?</div></div>
+</section>
+
+<div class="bot">
+  <span class="hint" id="hint"></span>
+  <button class="nb" id="fs" aria-label="Full screen" title="Full screen">⤢</button>
+  <button class="nb" id="prev" aria-label="Previous slide">‹</button>
+  <button class="nb" id="next" aria-label="Next slide">›</button>
+  <span class="cnt" id="cnt"></span>
+</div>
+</div>
+
+<script src="three.min.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = x => x < .5 ? 2*x*x : 1 - (-2*x + 2)**2/2;
+const pad = n => String(n).padStart(2, "0");
+const hm = m => pad(Math.floor(m/60) % 24) + ":" + pad(Math.floor(m % 60));
+
+/* ---------- people and static content */
+const TEAM = [
+  ["Ahmed Mohamed Saber", "1221219", "Problem statement", "07:00"],
+  ["Mohamed Yusuf Ali", "1221044", "Solution and hardware", "08:30"],
+  ["Sarah Mohamed Shaban", "1221048", "Sensors and flowcharts", "09:40"],
+  ["Ahmed Mohamed Ali", "1221029", "Architecture and wiring", "10:50"],
+  ["Rokaia Hazem Abdelkorna", "1221097", "Maquette and simulation", "11:00"],
+  ["Aliaa Abdelhameed Mohamed", "1221371", "Software and results", "16:00"]
+];
+$("#thxT").innerHTML = [..."Thank you"].map((c, i) => `<span style="--i:${i}">${c === " " ? "&nbsp;" : c}</span>`).join("");
+$("#roster").innerHTML = TEAM.map((t, i) => `<div><i>${i+1}</i><span><b>${t[0]}</b><small>ID ${t[1]} · ${t[2]}</small></span></div>`).join("");
+const PARTS = [["Problem statement", "Speaker 1", 7, 8.5], ["Proposal", "Speakers 2 and 3", 8.5, 11], ["Plan", "Speaker 4", 11, 13], ["Implementation", "Speakers 5 and 6", 13, 18.5]];
+const X = h => ((h - 6.5)/(22 - 6.5)*100).toFixed(2) + "%";
+const AG = [["1", "Problem statement", "Why empty rooms waste energy"], ["2", "Proposal", "The solution, hardware and flowcharts"], ["3", "Plan", "Architecture and wiring"], ["4", "Implementation", "Maquette, simulation and software"]];
+$("#dayband").innerHTML = AG.map((p, i) => `<div class="blk" style="left:calc(${i*25}% + 8px);width:calc(25% - 16px)"><b>${p[0]}</b><h3>${p[1]}</h3><p>${p[2]}</p></div>`).join("");
+function fc(title, start, read, q, yl, yes, nl, no, note, danger){
+  return `<div class="fc"><h3>${title}</h3><div class="n st">${start}</div><div class="ar"></div><div class="n">${read}</div><div class="ar"></div><div class="n q">${q}</div>
+  <div class="br"><div class="${danger ? "fr" : ""}"><b>${yl}</b>${yes}</div><div class="no"><b>${nl}</b>${no}</div></div><p class="note">${note}</p></div>`;
+}
+$("#fcA").innerHTML = `<div class="fc fc2"><div class="n st">DHT22</div><div class="ar"></div><div class="n" style="width:560px">Read temperature and humidity every 2.5 s</div><div class="ar"></div>
+  <div class="lns">
+   <div class="ln"><h4>Temperature</h4><div class="n q">High or low?</div><div class="br"><div><b>High (25 °C)</b>AC on: cooling unit and fans</div><div class="no"><b>Low (24 °C)</b>AC off</div></div></div>
+   <div class="ln"><h4>Humidity</h4><div class="n q">Is the reading valid?</div><div class="br"><div><b>Yes</b>Saved and shown live</div><div class="no"><b>No</b>Shown as -- on the dashboard</div></div></div>
+  </div>
+  <p class="note">The AC only runs while a lecture is scheduled. Humidity is for comfort and does not switch any device.</p></div>`;
+$("#fcB").innerHTML = fc("Motion", "RCWL-0516", "Reading held steady for 300 ms", "Is a lecture running?", "Yes", "No motion for 1 min: lights and AC off, door stays open", "No", "Room locked: security alert, lights on for 30 s", "A sensor stuck on motion for 3 minutes is ignored until it reads no motion again.")
+  + fc("Flame", "Flame A0", "Read every 50 ms", "Well below normal, twice in a row?", "Yes", "Emergency: AC off, door open, lights on, buzzer on", "No", "Normal operation continues", "The baseline is averaged at start-up, so power changes do not cause false alarms.", true);
+
+/* ---------- stage scaling */
+const stage = $("#stage");
+let SCALE = 1, renderer = null;
+function fitStage(){
+  const w = innerWidth, h = innerHeight;
+  SCALE = Math.min(w/1920, h/1080);
+  stage.style.transform = `translate(${(w - 1920*SCALE)/2}px,${(h - 1080*SCALE)/2}px) scale(${SCALE})`;
+  if(renderer){ renderer.setPixelRatio(Math.min(2, (devicePixelRatio || 1)*SCALE)); renderer.setSize(1920, 1080, false); }
+}
+addEventListener("resize", fitStage); fitStage();
+
+/* ---------- model constants (same as the dashboard) */
+const K = 20, CENTER = [0.025, -0.076, -0.045], ZDIV = -0.044;
+const ROOM = {
+  1: {name: "Classroom", z0: -0.343, z1: -0.049, cz: -0.196, door: {z: -0.1062, dir: -1}, fire: [0.17, -0.0745, -0.29]},
+  2: {name: "Hall 1", z0: -0.039, z1: 0.253, cz: 0.107, door: {z: 0.0161, dir: 1}, fire: [0.17, -0.0745, 0.02]}
+};
+const X0 = -0.175, X1 = 0.245, FLOOR = -0.0745;
+const W3 = (x, y, z) => new THREE.Vector3((x - CENTER[0])*K, (y - CENTER[1])*K, (z - CENTER[2])*K);
+
+/* ---------- room state that scenes write and the renderer reads */
+const def = () => ({light: 0, ac: 0, door: 0, buzzer: 0, fire: 0, heat: 0, temp: 24, n: 0, evac: 0, intr: 0});
+const ST = {1: def(), 2: def()};
+const rs = (ch, o) => Object.assign(ST[ch], def(), o);
+
+/* ---------- three.js scene */
+const T = THREE;
+let sc, cam, mg, body, under, xrayMats = [], R = {1: {}, 2: {}}, agents = [], ready = false, glOK = false;
+let hemi, sun, rim, floorDisc, shadowFloor;
+const groups = {};
+try{
+  renderer = new T.WebGLRenderer({canvas: $("#cv"), antialias: true, alpha: true, powerPreference: "high-performance"});
+  renderer.setClearColor(0, 0); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+  glOK = true; fitStage();
+}catch(e){ $("#nogl").style.display = "block"; }
+const lin = h => new T.Color(h);
+function softTex(c0){
+  const c = document.createElement("canvas"); c.width = c.height = 256;
+  const g = c.getContext("2d"), r = g.createRadialGradient(128,128,0,128,128,128);
+  r.addColorStop(0, c0); r.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = r; g.fillRect(0,0,256,256);
+  return new T.CanvasTexture(c);
+}
+function setup(){
+  sc = new T.Scene();
+  cam = new T.PerspectiveCamera(36, 1920/1080, 0.1, 600);
+  hemi = new T.HemisphereLight(0xeef3ff, 0x3a3226, 0.6); sc.add(hemi);
+  sun = new T.DirectionalLight(0xfff4e0, 0.8); sun.position.set(14, 26, 10); sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, {left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 80}); sun.shadow.bias = -0.0004;
+  sc.add(sun); sc.add(sun.target);
+  rim = new T.DirectionalLight(0x9fb4cc, 0.45); rim.position.set(-16, 10, -14); sc.add(rim);
+  floorDisc = new T.Mesh(new T.PlaneGeometry(34, 34), new T.MeshBasicMaterial({map: softTex("rgba(212,196,168,.6)"), transparent: true, depthWrite: false}));
+  floorDisc.rotation.x = -Math.PI/2; floorDisc.position.y = (-0.0785 - CENTER[1])*K;
+  shadowFloor = new T.Mesh(new T.PlaneGeometry(40, 40), new T.ShadowMaterial({opacity: .22}));
+  shadowFloor.rotation.x = -Math.PI/2; shadowFloor.position.y = floorDisc.position.y + .01; shadowFloor.receiveShadow = true;
+  groups.model = new T.Group(); sc.add(groups.model); groups.model.add(floorDisc, shadowFloor);
+  mg = new T.Group(); mg.scale.setScalar(K); mg.position.set(-CENTER[0]*K, -CENTER[1]*K, -CENTER[2]*K); groups.model.add(mg);
+  body = new T.Group(); mg.add(body);
+  buildBars(); buildArch(); buildEnergy();
+  groups.campus = new T.Group(); groups.campus.position.set(0, 0, 130); sc.add(groups.campus);
+  for(const k in groups){ groups[k].userData.v = k === "model" ? 1 : 0; groups[k].visible = k === "model"; if(k !== "model") groups[k].scale.setScalar(.001); }
+}
+
+/* ---------- GLB loader */
+async function loadGLB(url, onProgress){
+  if(window.__MODEL){ onProgress(1); return parseModel(window.__MODEL); }
+  const res = await fetch(url);
+  if(!res.ok) throw new Error("Model download failed (" + res.status + ")");
+  const total = +res.headers.get("content-length") || 10587816, reader = res.body.getReader(), parts = [];
+  let got = 0;
+  for(;;){ const {done, value} = await reader.read(); if(done) break; parts.push(value); got += value.length; onProgress(Math.min(1, got/total)); }
+  const all = new Uint8Array(got); let o = 0; parts.forEach(p => { all.set(p, o); o += p.length; });
+  return parseModel(JSON.parse(new TextDecoder().decode(all)));
+}
+function parseModel(j){
+  const b64 = j.buffers[0].uri.split(",")[1], raw = atob(b64), bytes = new Uint8Array(raw.length);
+  for(let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  const buf = bytes.buffer, bin = 0;
+  const TY = {5126: Float32Array, 5125: Uint32Array, 5123: Uint16Array, 5121: Uint8Array}, NC = {SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4};
+  const acc = i => { const a = j.accessors[i], bv = j.bufferViews[a.bufferView], C = TY[a.componentType];
+    const s = bin + (bv.byteOffset || 0) + (a.byteOffset || 0), n = NC[a.type]*a.count;
+    return new C(buf.slice(s, s + n*C.BYTES_PER_ELEMENT)); };
+  return {j, acc};
+}
+function geo(pos, nor, idx){
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.BufferAttribute(pos, 3)); g.setAttribute("normal", new T.BufferAttribute(nor, 3));
+  g.setIndex(new T.BufferAttribute(idx, 1)); g.computeBoundingBox(); g.computeBoundingSphere(); return g;
+}
+function pick(pos, idx, keep){
+  const out = [];
+  for(let t = 0; t < idx.length; t += 3){
+    const a = idx[t]*3, b = idx[t+1]*3, c = idx[t+2]*3;
+    if(keep((pos[a]+pos[b]+pos[c])/3, (pos[a+1]+pos[b+1]+pos[c+1])/3, (pos[a+2]+pos[b+2]+pos[c+2])/3)) out.push(idx[t], idx[t+1], idx[t+2]);
+  }
+  return new Uint32Array(out);
+}
+function pickLow(pos, idx, below){
+  // a triangle counts as basement if any corner reaches under the floor, so nothing hangs below the rooms once the plinth is gone
+  const out = [], U = -0.0775;
+  for(let t = 0; t < idx.length; t += 3){
+    const lo = Math.min(pos[idx[t]*3+1], pos[idx[t+1]*3+1], pos[idx[t+2]*3+1]) < U - 0.0005;
+    if(lo === below) out.push(idx[t], idx[t+1], idx[t+2]);
+  }
+  return new Uint32Array(out);
+}
+function buildModel({j, acc}){
+  const inRoom = {1: z => z < ZDIV, 2: z => z >= ZDIV};
+  const SPLIT = {79: "led", 72: "led", 36: "grille", 16: "fanbox"}, XRAY = [40, 53, 71], UNDER = -0.0775;
+  under = new T.Group(); under.visible = false; mg.add(under);
+  [1, 2].forEach(ch => Object.assign(R[ch], {led: [], grille: [], fanbox: []}));
+  j.nodes.forEach((nd, ni) => {
+    if(nd.mesh == null) return;
+    j.meshes[nd.mesh].primitives.forEach(p => {
+      const pos = acc(p.attributes.POSITION), nor = acc(p.attributes.NORMAL);
+      let idx = p.indices != null ? acc(p.indices) : Uint32Array.from({length: pos.length/3}, (_, i) => i);
+      if(!(idx instanceof Uint32Array)) idx = Uint32Array.from(idx);
+      const m = j.materials[p.material] || {}, pb = m.pbrMetallicRoughness || {}, c = pb.baseColorFactor || [.8, .8, .8, 1];
+      const blend = m.alphaMode === "BLEND";
+      const mat = () => new T.MeshStandardMaterial({color: new T.Color(c[0], c[1], c[2]), metalness: pb.metallicFactor ?? .1, roughness: pb.roughnessFactor ?? .6,
+        transparent: blend, opacity: blend ? Math.max(.18, c[3]) : 1, depthWrite: !blend, side: T.DoubleSide});
+      if(ni === 26) return; // the dark plinth under the maquette is left out
+      const key = SPLIT[ni];
+      if(key){
+        [1, 2].forEach(ch => {
+          const sub = pick(pos, idx, (x, y, z) => inRoom[ch](z)); if(!sub.length) return;
+          const me = new T.Mesh(geo(pos, nor, sub), mat()); me.castShadow = me.receiveShadow = true; body.add(me); R[ch][key].push(me);
+          const bb = new T.Box3(), v = new T.Vector3();
+          for(let q = 0; q < sub.length; q++){ const a = sub[q]*3; bb.expandByPoint(v.set(pos[a], pos[a+1], pos[a+2])); }
+          me.userData.box = bb;
+        });
+        return;
+      }
+      const upper = ni === 26 ? null : pickLow(pos, idx, false), lower = ni === 26 ? idx : pickLow(pos, idx, true);
+      [[upper, body], [lower, under]].forEach(([ix, parent]) => {
+        if(!ix || !ix.length) return;
+        const me = new T.Mesh(geo(pos, nor, ix), mat());
+        me.castShadow = !blend && parent === body; me.receiveShadow = true; parent.add(me);
+        if(XRAY.includes(ni) || parent === under) xrayMats.push(me.material);
+      });
+    });
+  });
+  buildEffects(); buildCampus();
+}
+let xray = 0;
+function setXray(on){
+  if(xray === on || !under) return; xray = on; under.visible = !!on;
+  xrayMats.forEach(m => { m.transparent = on || m.userData.wasT; m.opacity = on ? .16 : (m.userData.op ?? 1); m.depthWrite = !on; m.needsUpdate = true; });
+}
+
+/* ---------- moving parts: lights, AC air, door, fire, alarm, students */
+const SKIN = [0xf2c7a5, 0xc68863, 0x8d5524, 0xe0ac69], SHIRT = [0x778D7A, 0x415A77, 0x9fb4cc, 0x1B263B, 0xb39463, 0x5b7c8f, 0xC8553D, 0xD4C4A8];
+function person(i, ch, shirt){
+  const p = new T.Group();
+  const b = new T.Mesh(new T.CylinderGeometry(.0042, .0056, .02, 10), new T.MeshStandardMaterial({color: lin(shirt ?? SHIRT[(i*5 + ch) % 8]), roughness: .8}));
+  b.position.y = .01; b.castShadow = true; p.add(b);
+  const h = new T.Mesh(new T.SphereGeometry(.0042, 14, 10), new T.MeshStandardMaterial({color: lin(SKIN[(i*3 + ch) % 4]), roughness: .7}));
+  h.position.y = .0245; h.castShadow = true; p.add(h);
+  const hr = new T.Mesh(new T.SphereGeometry(.0044, 14, 8, 0, Math.PI*2, 0, Math.PI*.55), new T.MeshStandardMaterial({color: lin(i % 5 === 0 ? 0x6b4a2b : 0x1b1714), roughness: .9}));
+  hr.position.y = .0255; hr.rotation.x = -.35; p.add(hr);
+  return p;
+}
+function buildEffects(){
+  const dotT = softTex("rgba(255,255,255,1)");
+  [1, 2].forEach(ch => {
+    const r = ROOM[ch], o = R[ch], w = X1 - X0, d = r.z1 - r.z0;
+    const gb = new T.Box3(); o.grille.forEach(m => gb.union(m.userData.box));
+    const gc = gb.isEmpty() ? new T.Vector3(-0.18, 0.098, r.cz) : gb.getCenter(new T.Vector3());
+    const lb = new T.Box3(); o.led.forEach(m => lb.union(m.userData.box));
+    o.lc = lb.isEmpty() ? new T.Vector3(-0.17, 0.146, r.cz) : lb.getCenter(new T.Vector3());
+    o.gc = gc;
+    o.ledMats = o.led.map(m => m.material); o.ledBase = o.ledMats.map(m => m.color.clone());
+    o.grilleMats = o.grille.map(m => m.material);
+    o.lamp = new T.PointLight(0xffe2b0, 0, 12, 1.5); o.lamp.position.set((X0 + X1)/2, 0.16, r.cz); mg.add(o.lamp);
+    o.glow = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshBasicMaterial({color: lin(0xffd98f), transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false}));
+    o.glow.rotation.x = -Math.PI/2; o.glow.position.set((X0 + X1)/2, FLOOR + .0008, r.cz); mg.add(o.glow);
+    o.dim = new T.Mesh(new T.BoxGeometry(w, .225, d), new T.MeshBasicMaterial({color: 0x0a1320, transparent: true, opacity: .45, depthWrite: false, side: T.FrontSide}));
+    o.dim.position.set((X0 + X1)/2, FLOOR + .1125, (r.z0 + r.z1)/2); o.dim.renderOrder = 5; mg.add(o.dim);
+    o.heat = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: 0, depthWrite: false}));
+    o.heat.rotation.x = -Math.PI/2; o.heat.position.set((X0 + X1)/2, FLOOR + .0012, r.cz); mg.add(o.heat);
+    o.hinge = new T.Group(); o.hinge.position.set(-0.1875, -0.0745, r.door.z); mg.add(o.hinge);
+    const leaf = new T.Mesh(new T.BoxGeometry(.004, .136, .058), new T.MeshStandardMaterial({color: lin(0x2b3a4f), roughness: .5, metalness: .2}));
+    leaf.position.set(0, .068, r.door.dir*.03); leaf.castShadow = true; o.hinge.add(leaf);
+    const knob = new T.Mesh(new T.BoxGeometry(.008, .004, .01), new T.MeshStandardMaterial({color: lin(0xD4C4A8), metalness: .6, roughness: .3}));
+    knob.position.set(.004, .066, r.door.dir*.05); o.hinge.add(knob);
+    o.doorAng = 0;
+    o.rotor = new T.Group(); o.rotor.position.set(-0.2185, gc.y, gc.z); mg.add(o.rotor);
+    const bm = new T.MeshStandardMaterial({color: lin(0x9fb4cc), metalness: .3, roughness: .4, side: T.DoubleSide});
+    for(let b = 0; b < 4; b++){ const bl = new T.Mesh(new T.BoxGeometry(.001, .014, .005), bm); bl.position.set(0, Math.cos(b*Math.PI/2)*.008, Math.sin(b*Math.PI/2)*.008); bl.rotation.x = b*Math.PI/2 + .5; o.rotor.add(bl); }
+    const NP = 90, pp = new Float32Array(NP*3); o.air = {n: NP, life: new Float32Array(NP), seed: new Float32Array(NP), src: gc.clone()};
+    for(let i = 0; i < NP; i++){ o.air.life[i] = Math.random(); o.air.seed[i] = Math.random(); }
+    const ag = new T.BufferGeometry(); ag.setAttribute("position", new T.BufferAttribute(pp, 3));
+    o.airMat = new T.PointsMaterial({map: dotT, size: .55, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, color: lin(0x8fc3ff)});
+    o.airPts = new T.Points(ag, o.airMat); o.airPts.frustumCulled = false; mg.add(o.airPts);
+    o.ring = new T.Mesh(new T.RingGeometry(.03, .036, 48), new T.MeshBasicMaterial({color: lin(0x415A77), transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide}));
+    o.ring.rotation.x = -Math.PI/2; o.ring.position.set((X0 + X1)/2 + .03, FLOOR + .002, r.cz); mg.add(o.ring);
+    o.fire = new T.Group(); o.fire.position.set(...r.fire); o.fire.visible = false; mg.add(o.fire); o.flames = [];
+    for(let i = 0; i < 9; i++){
+      const f = new T.Mesh(new T.ConeGeometry(.006 + .003*(i % 3), .022 + .012*(i % 4), 10), new T.MeshBasicMaterial({color: lin(i % 3 === 0 ? 0xffd27a : i % 2 ? 0xE07A5F : 0xf29a50), transparent: true, opacity: .9, blending: T.AdditiveBlending, depthWrite: false}));
+      f.position.set(Math.cos(i*1.9)*.012, .012, Math.sin(i*1.9)*.012); o.fire.add(f); o.flames.push(f);
+    }
+    o.smoke = new T.Points(new T.BufferGeometry().setAttribute("position", new T.BufferAttribute(new Float32Array(40*3), 3)), new T.PointsMaterial({map: dotT, size: 1.4, transparent: true, opacity: 0, depthWrite: false, color: lin(0x5f6b78)}));
+    o.smoke.frustumCulled = false; o.smokeL = Float32Array.from({length: 40}, () => Math.random()); mg.add(o.smoke);
+    o.fireLight = new T.PointLight(0xff7a45, 0, 7, 2); o.fireLight.position.set(r.fire[0], r.fire[1] + .05, r.fire[2]); mg.add(o.fireLight);
+    o.beacon = new T.Mesh(new T.SphereGeometry(.006, 16, 12), new T.MeshBasicMaterial({color: lin(0x5a2a22)}));
+    o.beacon.position.set(-0.16, 0.165, r.door.z + r.door.dir*.012); mg.add(o.beacon);
+    o.alarm = new T.PointLight(0xff4a2a, 0, 10, 2); o.alarm.position.set(-0.12, 0.18, r.cz); mg.add(o.alarm);
+    // seats and the walk from outside the door to each seat
+    const seats = ch === 1
+      ? [-0.177, -0.239, -0.301].flatMap(z => [-0.083, -0.059, -0.015, 0.009, 0.073, 0.097, 0.141, 0.165].map(x => [x, -0.061, z, 1]))
+      : [[-0.035, 0.150], [-0.005, 0.199], [0.025, 0.247]].flatMap(([y, z]) => [-0.09, -0.055, -0.02, 0.015, 0.05, 0.085, 0.12, 0.155, 0.19, 0.22].map(x => [x, y, z, -1]));
+    const dwz = r.door.z + r.door.dir*.029, V = (x, y, z) => new T.Vector3(x, y, z);
+    seats.forEach((st, i) => {
+      const [x, y, z, face] = st;
+      const path = ch === 1
+        ? [V(-0.30, FLOOR, dwz), V(-0.16, FLOOR, dwz), V(-0.125, FLOOR, dwz), V(-0.125, FLOOR, z), V(x, y, z)]
+        : [V(-0.30, FLOOR, dwz), V(-0.16, FLOOR, dwz), V(-0.125, FLOOR, dwz), V(-0.125, FLOOR, 0.11), V(-0.125, y, z - .012), V(x, y, z)];
+      const seg = []; let L = 0;
+      for(let k = 1; k < path.length; k++){ const l = path[k].distanceTo(path[k-1]); seg.push(l); L += l; }
+      const g = person(i, ch); g.visible = false; mg.add(g);
+      agents.push({g, ch, i, path, seg, L, s: 0, want: false, delay: 0, rot: face > 0 ? 0 : Math.PI, pos: new T.Vector3()});
+    });
+    // someone in a locked room after hours
+    o.intr = person(3, ch, 0xC8553D); o.intr.visible = false; mg.add(o.intr);
+  });
+}
+function at(a, s, out){
+  let k = 0, rem = s;
+  while(k < a.seg.length - 1 && rem > a.seg[k]){ rem -= a.seg[k]; k++; }
+  const f = a.seg[k] ? clamp(rem/a.seg[k], 0, 1) : 1;
+  return out.copy(a.path[k]).lerp(a.path[k+1], f);
+}
+function snapAgents(){ agents.forEach(a => { a.want = a.i < ST[a.ch].n; a.s = a.want ? a.L : 0; a.delay = 0; }); }
+
+/* ---------- 3D survey bars, architecture and energy stacks */
+const mat = (c, o) => new T.MeshStandardMaterial(Object.assign({color: lin(c), roughness: .55, metalness: .05}, o || {}));
+function plate(r){
+  const g = new T.Group();
+  const m = new T.Mesh(new T.PlaneGeometry(r*2.2, r*2.2), new T.MeshBasicMaterial({map: softTex("rgba(212,196,168,.7)"), transparent: true, depthWrite: false}));
+  m.rotation.x = -Math.PI/2; m.position.y = -.02; g.add(m);
+  const sh = new T.Mesh(new T.PlaneGeometry(r*2.2, r*2.2), new T.ShadowMaterial({opacity: .18})); sh.rotation.x = -Math.PI/2; sh.receiveShadow = true; g.add(sh);
+  return g;
+}
+
+const SURVEY = [
+  ["Hall Dc", 26, 22],
+  ["Hall Cc", 34, 14],
+  ["Class 6", 13, 35],
+  ["Hall F", 28, 20],
+  ["D-Hall 1", 36, 12],
+  ["D-Hall 2", 39, 9]
+];
+function buildBars(){
+  const g = groups.bars = new T.Group(); g.position.set(0, 0, -60); sc.add(g);
+  g.add(plate(22, 0xEEE8D5));
+  g.userData.bars = [];
+  SURVEY.forEach(([n, e, w], i) => {
+    const z = (2.5 - i)*5.0;
+    [[e, 0x9fb4cc, 0.9], [w, 0xC8553D, -0.9]].forEach(([v, c, dz], k) => {
+      const h = v/48*10, b = new T.Mesh(new T.BoxGeometry(1.55, h, 1.55).translate(0, h/2, 0), mat(c));
+      b.position.set(0, 0, z + dz); b.castShadow = true; g.add(b); g.userData.bars.push({b, h, d: i*.12 + k*.06});
+      L3(`<b>${v}</b>`, ["survey", "insights"], () => g.localToWorld(new T.Vector3(0, h*b.scale.y + .5, z + dz)), "l3", true);
+    });
+    L3(n, ["survey", "insights"], () => g.localToWorld(new T.Vector3(1.4, -.2, z)), "l3", false, "below");
+  });
+}
+const ARCH = [["Sensors", "DHT22 · RCWL-0516 · Flame", 0x778D7A], ["Microcontroller", "Reads sensors, drives relays", 0x415A77], ["MQTT", "Mosquitto broker", 0xD4C4A8], ["Backend", "FastAPI + PostgreSQL", 0x1B263B], ["Dashboard", "2D and 3D live view", 0x9fb4cc]];
+function buildArch(){
+  const g = groups.arch = new T.Group(); g.position.set(0, 0, 60); sc.add(g);
+  g.add(plate(24, 0xEEE8D5));
+  const P = ARCH.map((a, i) => new T.Vector3(i % 2 ? 2.5 : -2.5, 0, (2 - i)*8.2));
+  g.userData.packets = [];
+  ARCH.forEach(([n, s, c], i) => {
+    const p = P[i];
+    const base = new T.Mesh(new T.BoxGeometry(5, 1.2, 5), mat(c)); base.position.copy(p).setY(.6); base.castShadow = true; g.add(base);
+    const top = new T.Mesh(new T.BoxGeometry(3.6, .5, 3.6), mat(0xFBF9F1)); top.position.copy(p).setY(1.45); top.castShadow = true; g.add(top);
+    const pin = new T.Mesh(new T.CylinderGeometry(.5, .5, 1.4, 24), mat(c, {emissive: lin(c), emissiveIntensity: .25})); pin.position.copy(p).setY(2.4); g.add(pin);
+    L3(`${n}<small>${s}</small>`, ["arch", "backend", "dataflow", "split"], () => g.localToWorld(p.clone().setY(4.2)), "l3 big");
+    if(i < ARCH.length - 1){
+      const q = P[i+1], mid = p.clone().lerp(q, .5).setY(6.2);
+      const curve = new T.CatmullRomCurve3([p.clone().setY(3.1), mid, q.clone().setY(3.1)]);
+      g.add(new T.Mesh(new T.TubeGeometry(curve, 40, .07, 8), mat(0x415A77, {transparent: true, opacity: .45})));
+      for(let k = 0; k < 6; k++){
+        const back = k >= 4;
+        const m = new T.Mesh(new T.SphereGeometry(back ? .32 : .26, 16, 12), new T.MeshBasicMaterial({color: lin(back ? 0x56695a : 0x415A77)}));
+        g.add(m); g.userData.packets.push({m, curve, off: k/6 + i*.13, back});
+      }
+    }
+  });
+}
+function buildEnergy(){
+  const g = groups.energy = new T.Group(); g.position.set(0, 0, -130); sc.add(g);
+  g.add(plate(18, 0xEEE8D5));
+  g.userData.blocks = [];
+  [[1, "1 week", "112 h"], [4, "1 month", "448 h"], [14, "1 semester", "1,568 h"]].forEach(([n, lab, v], i) => {
+    const z = (1 - i)*7.5;
+    for(let k = 0; k < n; k++){
+      const b = new T.Mesh(new T.BoxGeometry(3.4, .66, 3.4), mat(k % 2 ? 0x778D7A : 0x56695a));
+      b.position.set(0, .33 + k*.74, z); b.castShadow = true; g.add(b); g.userData.blocks.push({b, d: i*.35 + k*.09, y: .33 + k*.74});
+    }
+    L3(`${v}<small>${lab}</small>`, ["impact"], () => g.localToWorld(new T.Vector3(0, n*.74 + 1.1, z)), "l3 big");
+  });
+}
+function buildCampus(){
+  const g = groups.campus;
+  g.add(plate(46, 0xEEE8D5));
+  const server = new T.Mesh(new T.BoxGeometry(3, 7, 3), mat(0x1B263B)); server.position.set(-12, 3.5, 0); server.castShadow = true; g.add(server);
+  L3("One server<small>Broker, backend and database</small>", ["deploy"], () => g.localToWorld(new T.Vector3(-12, 8.6, 0)), "l3 big");
+  const spots = [[6, -15], [6, 0], [6, 15], [-20, -15], [-20, 15]];
+  spots.forEach(([x, z], i) => {
+    const c = body.clone(); c.traverse(m => { m.castShadow = false; });
+    const w = new T.Group(); w.add(c); w.scale.setScalar(K); w.position.set(x - CENTER[0]*K, -CENTER[1]*K, z - CENTER[2]*K); g.add(w);
+    const chip = new T.Mesh(new T.BoxGeometry(1.4, .3, 1.4), new T.MeshBasicMaterial({color: lin(0x9fb4cc)})); chip.position.set(x - 6, .2, z); g.add(chip);
+    const line = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(x - 6, .3, z), new T.Vector3((x - 18)/2, 5, z/2), new T.Vector3(-12, 6.5, 0)]), 30, .06, 6), new T.MeshBasicMaterial({color: lin(0x415A77), transparent: true, opacity: .55}));
+    g.add(line);
+    if(i === 1) L3("One ESP32-S3<small>runs both rooms of a block</small>", ["deploy"], () => g.localToWorld(new T.Vector3(x - 6, 1.6, z)), "l3");
+  });
+}
+
+/* ---------- labels that follow points in 3D */
+const LABELS = [];
+function L3(html, slides, pos, cls = "l3", grow, below){
+  const el = document.createElement("div"); el.className = cls; el.innerHTML = html; $("#labels").appendChild(el);
+  const o = {el, slides, pos, below}; LABELS.push(o); return o;
+}
+const tmpV = new THREE.Vector3();
+function placeLabels(){
+  for(const l of LABELS){
+    const on = l.slides.includes(cur.id) && ready && !l.hidden;
+    if(!on){ if(l.el.classList.contains("on")) l.el.classList.remove("on"); continue; }
+    tmpV.copy(l.pos()); tmpV.project(cam);
+    const x = (tmpV.x + 1)/2*1920, y = (1 - tmpV.y)/2*1080;
+    l.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,${l.below ? "0" : "-100%"})`;
+    l.el.classList.add("on");
+  }
+}
+// room labels used by a few scenes
+const roomLab = {};
+function makeRoomLabels(){
+  [1, 2].forEach(ch => {
+    roomLab[ch] = L3(`${ROOM[ch].name}<small></small>`, ch === 1 ? ["dht", "sim", "maquette", "modes"] : ["sim", "maquette", "modes", "lecture", "rcwl", "solution"], () => mg.localToWorld(new T.Vector3((X0 + X1)/2 + .06, .2, ROOM[ch].cz)), "l3");
+  });
+  L3("Basement<small>Controller, relays and power</small>", ["maquette", "inside", "hardware", "hwctl", "hwesp", "hwrelay"], () => mg.localToWorld(new T.Vector3(0.24, -0.085, -0.05)), "l3", false, true);
+}
+
+/* ---------- camera */
+const C = {th: 1.2, ph: .5, d: 40, t: new T.Vector3(0, 1.9, 0), ox: 0, oy: 0};
+const G = {th: 1.5708, ph: .62, d: 24, t: new T.Vector3(0, 1.9, 0), ox: 0, oy: 0};
+let user = {th: 0, ph: 0}, idle = 9;
+function view(v){
+  G.th = v.th ?? 1.5708; G.ph = v.ph ?? .62; G.d = v.d ?? 24; G.t.set(...(v.t || [0, 1.9, 0])); G.ox = v.ox ?? 0; G.oy = v.oy ?? 0;
+  while(G.th - C.th > Math.PI) G.th -= 2*Math.PI; while(C.th - G.th > Math.PI) G.th += 2*Math.PI;
+}
+(() => {
+  const cv = $("#cv"); let drag = null;
+  cv.addEventListener("pointerdown", e => { if(!cur.drag) return; cv.setPointerCapture(e.pointerId); drag = {id: e.pointerId, x: e.clientX, y: e.clientY}; cv.classList.add("drag"); idle = 0; });
+  const up = e => { if(drag && e.pointerId === drag.id){ drag = null; cv.classList.remove("drag"); } };
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  cv.addEventListener("pointermove", e => {
+    if(!drag || e.pointerId !== drag.id) return; idle = 0;
+    const dx = (e.clientX - drag.x)/SCALE, dy = (e.clientY - drag.y)/SCALE; drag.x = e.clientX; drag.y = e.clientY;
+    G.th -= dx*.005; G.ph = clamp(G.ph + dy*.003, .12, 1.4);
+  });
+})();
+
+/* ---------- sky follows the hour of each scene */
+const SKY = [[0, "#0D1B2A", "#0D1B2A"], [5.5, "#1B263B", "#0D1B2A"], [6.6, "#e8d6b5", "#9fb4cc"], [8, "#F4F1DE", "#e4e7e1"], [12, "#FBF9F1", "#EEE8D5"], [16, "#F4F1DE", "#e8dcc4"], [18.2, "#e6cfa8", "#9fb4cc"], [19.4, "#415A77", "#1B263B"], [20.6, "#1B263B", "#0D1B2A"], [24, "#0D1B2A", "#0D1B2A"]];
+let hourNow = 6.5, hourGoal = 6.5;
+function mix(a, b, f){ const A = lin(a), B = lin(b); return "#" + A.lerp(B, f).getHexString(); }
+function sky(h){
+  for(let i = 1; i < SKY.length; i++) if(h <= SKY[i][0]){ const [h0, a0, b0] = SKY[i-1], [h1, a1, b1] = SKY[i], f = (h - h0)/(h1 - h0); return [mix(a0, a1, f), mix(b0, b1, f)]; }
+  return [SKY[0][1], SKY[0][2]];
+}
+const dayF = h => clamp(Math.sin(Math.PI*(h - 5.8)/14), 0, 1);
+
+/* ---------- scenes */
+let t0 = 0, simApi = null;
+const NS = {1: 20, 2: 24};
+const cyc = (t, n) => t % n;
+const SL = [
+  {id: "cover", hour: 6.6, spin: 1, spinFast: .35, view: {th: 1.15, ph: .55, d: 30, ox: 380, oy: 40},
+    run(t){
+      // slow zoom in and back out while the model turns, one full cycle every 18 s
+      const z = .5 - .5*Math.cos(t*2*Math.PI/18);
+      if(!reduce){ G.d = 31 - 8*z; G.oy = 40 - 10*z; G.ox = 380 - 40*z; }
+      rs(1, {light: t > 2.5 ? 1 : 0, door: t > 3.5 ? 1 : 0}); rs(2, {light: t > 3.2 ? 1 : 0}); }},
+  {id: "team", hour: 6.9, spk: 0, spin: 1, view: {th: 2.1, ph: .6, d: 27, ox: 400}, run(){ rs(1, {light: 1, n: 8}); rs(2, {light: 1, n: 10}); }, snap: 1},
+  {id: "agenda", hour: 7.1, spk: 0, spin: 1, view: {th: 1.5708, ph: .8, d: 32, oy: 10, ox: 520}, run(){ rs(1, {light: 1}); rs(2, {light: 1}); }},
+  {id: "problem", hour: 7.5, spk: 0, drag: 1, view: {th: 1.85, ph: .6, d: 30, ox: 450},
+    run(t){ rs(1, {light: 1, ac: 1}); rs(2, {light: 1, ac: 1}); }},
+  {id: "methodology", hour: 7.75, spk: 0, spin: 1, view: {th: 1.45, ph: .58, d: 26, ox: 390},
+    run(){ rs(1, {light: 1, n: 6}); rs(2, {light: 0, n: 0}); }, snap: 1},
+  {id: "survey", hour: 8, spk: 0, groups: ["bars"], view: {th: 1.5708 - .28, ph: .32, d: 68, t: [0, 4.2, -60], ox: -350, oy: 10}},
+  {id: "insights", hour: 8.25, spk: 0, groups: ["bars"], view: {th: 1.5708 - .28, ph: .32, d: 68, t: [0, 4.2, -60], ox: -350, oy: 10}},
+  {id: "solution", hour: 8.5, spk: 1, drag: 1, view: {th: 0.95, ph: .6, d: 31, t: [0, 1.4, 2.6], ox: 320},
+    run(t){
+      const c = cyc(t, 15), step = c < 5 ? 0 : c < 9 ? 1 : 2;
+      $$("#saSteps li").forEach((li, i) => li.classList.toggle("on", i === step));
+      rs(2, {n: c < 13.5 ? NS[2] : 0, door: 1, heat: step < 2 ? 1 : 0, temp: 26.2, light: step === 2 ? 1 : 0, ac: step === 2 ? 1 : 0});
+      rs(1, {});
+      if(roomLab[2]) roomLab[2].el.querySelector("small").textContent = step === 0 ? "Motion yes · 26.2 °C" : step === 1 ? "Lecture on · people in · too warm" : "Lights on · AC on · door open";
+    }},
+
+  {id: "hardware", hour: 9.3, spk: 1, drag: 1, xray: 1, sway: 1, view: {th: 1.5708 + .45, ph: .3, d: 40, t: [0, 0.6, 0], ox: 560, oy: -200}},
+  {id: "hwctl", hour: 9.36, spk: 1, drag: 1, xray: 1, sway: 1, view: {th: 1.5708 + .45, ph: .3, d: 36, t: [0, 0.6, 0], ox: 430, oy: -190}},
+  {id: "hwesp", hour: 9.39, spk: 1, drag: 1, xray: 1, sway: 1, view: {th: 1.5708 + .45, ph: .3, d: 38, t: [0, 0.6, 0], ox: 480, oy: -90}},
+  {id: "hwrelay", hour: 9.42, spk: 1, drag: 1, xray: 1, sway: 1, view: {th: 1.5708 + .45, ph: .3, d: 38, t: [0, 0.6, 0], ox: 480, oy: -90}},
+  {id: "hwsens", hour: 9.5, spk: 1, drag: 1, sway: 1, view: {th: 1.5708 + .35, ph: .42, d: 25, t: [0, 0.6, 0], ox: 120, oy: -150}},
+  {id: "dht", hour: 9.6, spk: 2, drag: 1, view: {th: 2.25, ph: .62, d: 33, t: [0, 1.3, -3], ox: 500}, snap: 1,
+    run(t){
+      const c = cyc(t, 16);
+      const temp = c < 6 ? 23.6 + c/6*1.6 : c < 14 ? 25.2 - (c - 6)/8*1.2 : 24;
+      const ac = c >= 5.4 && c < 14 ? 1 : 0;
+      rs(1, {light: 1, door: 1, n: NS[1], heat: 1, temp, ac}); rs(2, {});
+      $("#dhtT").textContent = temp.toFixed(1) + " °C"; $("#dhtA").textContent = ac ? "Cooling" : "Off";
+      if(roomLab[1]) roomLab[1].el.querySelector("small").textContent = temp.toFixed(1) + " °C · AC " + (ac ? "on" : "off");
+    }},
+  {id: "rcwl", hour: 10, spk: 2, drag: 1, view: {th: 0.85, ph: .62, d: 34, t: [0, 1.4, 3], ox: 450}, snap: 1,
+    run(t){
+      const c = cyc(t, 22), inside = c < 5 || c >= 17, on = c < 12 || c >= 17;
+      rs(2, {n: inside ? NS[2] : 0, door: 1, light: on, ac: on}); rs(1, {});
+      const mv = agents.some(a => a.ch === 2 && a.g.visible);
+      $("#rcM").textContent = mv ? "Yes" : "No"; $("#rcL").textContent = on ? "On" : "Off";
+      if(roomLab[2]) roomLab[2].el.querySelector("small").textContent = mv ? "Motion detected" : on ? "Empty · lights off in " + Math.max(0, Math.ceil((12 - c)*5)) + " s" : "Empty · lights and AC off";
+    }},
+  {id: "flame", hour: 10.3, spk: 2, drag: 1, view: {th: 0.6, ph: .5, d: 30, t: [1.5, 1.2, 3.2], ox: 450}, snap: 1,
+    run(t){
+      const c = cyc(t, 16), f = c > 3 && c < 13;
+      rs(2, {n: c < 3.2 || c > 14 ? NS[2] : 0, evac: 1, light: 1, door: 1, ac: f ? 0 : 1, fire: f, buzzer: f}); rs(1, {});
+    }},
+  {id: "hwact", hour: 10.4, spk: 2, drag: 1, sway: 1, view: {th: 1.5708 + .45, ph: .3, d: 36, t: [0, 0.6, 0], ox: 430, oy: -190}},
+  {id: "hwac", hour: 10.46, spk: 2, drag: 1, sway: 1, view: {th: 1.5708 + .45, ph: .3, d: 44, t: [0, 0.6, 0], ox: 640, oy: -90}},
+  {id: "hwservo", hour: 10.52, spk: 2, drag: 1, sway: 1, view: {th: 1.5708 + .45, ph: .3, d: 38, t: [0, 0.6, 0], ox: 480, oy: -90}},
+  {id: "flowA", hour: 10.6, spk: 2, spin: 1, dimModel: 1, view: {th: 1.5708, ph: .6, d: 34, oy: -300}, run(){ rs(1, {light: 1, ac: 1}); rs(2, {}); }},
+  {id: "flowB", hour: 10.8, spk: 2, spin: 1, dimModel: 1, view: {th: 1.5708, ph: .6, d: 34, oy: -300}, run(){ rs(1, {}); rs(2, {light: 1, n: 10}); }},
+  {id: "arch", hour: 10.82, spk: 3, groups: ["arch"], view: {th: 1.5708 - .18, ph: .42, d: 50, t: [0, 1.5, 60], oy: 70}},
+  {id: "dataflow", hour: 10.86, spk: 3, groups: ["arch"], view: {th: 1.5708 - .18, ph: .42, d: 64, t: [0, 1.5, 60], ox: -330, oy: 30},
+    run(t){
+      const c = cyc(t, 20), step = Math.floor(c/5);
+      $$("#dfSteps li").forEach((li, i) => li.classList.toggle("on", i === step));
+    }},
+  {id: "split", hour: 10.9, spk: 3, groups: ["arch"], view: {th: 1.5708 - .18, ph: .42, d: 64, t: [0, 1.5, 60], ox: -330, oy: 30},
+    run(t){
+      const c = cyc(t, 18), step = Math.floor(c/6);
+      $$("#spSteps li").forEach((li, i) => li.classList.toggle("on", i === step));
+    }},
+  {id: "timing", hour: 10.93, spk: 3, drag: 1, spin: 1, view: {th: 1.3, ph: .5, d: 32, ox: -470}, snap: 1,
+    run(){ rs(1, {light: 1, door: 1, n: 12, ac: 1}); rs(2, {light: 1, door: 1, n: 18}); }},
+  {id: "wiring", hour: 10.97, spk: 3, groups: [], view: {th: 1.5708, ph: .6, d: 30}, run(t){
+    if(cur.first) cur.wrPick = 0;
+    if(cur.wrPick) return;
+    const st = 1 + Math.floor(t/6) % 4;
+    $("#wr1").dataset.st = st; $$("#wrStages > div").forEach(d => d.classList.toggle("on", +d.dataset.st === st));
+  }},
+  {id: "maquette", hour: 11, spk: 4, drag: 1, spin: 1, view: {th: 1.3, ph: .5, d: 25, ox: 470}, snap: 1, run(){ rs(1, {light: 1, door: 1, n: 12, ac: 1}); rs(2, {light: 1, door: 1, n: 18}); }},
+  {id: "inside", hour: 11.25, spk: 4, drag: 1, xray: 1, view: {th: 1.5708 + .45, ph: .3, d: 38, t: [0, 0.6, 0], ox: 420, oy: -60}, run(){ rs(1, {light: 1, door: 1, ac: 1}); rs(2, {light: 1, door: 1}); }},
+  {id: "subsys", hour: 11.5, spk: 4, drag: 1, view: {th: 2.2, ph: .6, d: 27, ox: 420},
+    run(t, dt, first){
+      const c = cyc(t, 40), k = Math.floor(c/10);
+      if(k !== this.k || first){ this.k = k; idle = 9; view(this.views()[k]); }
+      $$("#subSteps li").forEach((li, i) => li.classList.toggle("on", i === k));
+      const o = {};
+      if(k === 0) o.ac = 1;
+      if(k === 1) o.door = (c % 10) < 5 ? 1 : 0;
+      if(k === 2) o.light = Math.floor(c*1.2) % 2;
+      if(k === 3) o.buzzer = 1;
+      rs(1, o); rs(2, {});
+    },
+    views(){
+      const o = R[1], v = p => { const w = mg.localToWorld(p.clone()); return [w.x, w.y, w.z]; };
+      if(!o.gc) return [{th: -1.2, ph: .3, d: 14, ox: 380}, {th: -1.3, ph: .3, d: 14, ox: 380}, {th: 1.9, ph: .9, d: 14, ox: 380}, {th: 1.9, ph: .4, d: 14, ox: 380}];
+      return [
+        {th: 2.45, ph: .42, d: 17, t: v(o.gc), ox: 400},
+        {th: 1.95, ph: .38, d: 17, t: v(new T.Vector3(-0.18, -0.01, ROOM[1].door.z)), ox: 400},
+        {th: 2.2, ph: .95, d: 21, t: v(new T.Vector3(0.03, 0.0, ROOM[1].cz)), ox: 400},
+        {th: 1.85, ph: .3, d: 15, t: v(new T.Vector3(-0.16, 0.12, ROOM[1].door.z)), ox: 400}
+      ];
+    }},
+  {id: "lecture", hour: 13, spk: 4, drag: 1, view: {th: 0.95, ph: .6, d: 31, t: [0, 1.4, 2.6], ox: 430},
+    run(t){
+      // every step lasts 5 s longer: real time -> original timeline
+      const raw = cyc(t, 50), NB = [0, 3, 13, 24, 37, 50], OB = [0, 3, 8, 14, 22, 30];
+      let q = 0; while(q < 4 && raw >= NB[q + 1]) q++;
+      const c = OB[q] + (raw - NB[q])*(OB[q + 1] - OB[q])/(NB[q + 1] - NB[q]);
+      const step = c < 3 ? -1 : c < 8 ? 0 : c < 14 ? 1 : c < 22 ? 2 : 3;
+      $$("#lecSteps li").forEach((li, i) => li.classList.toggle("on", i === step));
+      const temp = c < 3 ? 26 : 26 - Math.min(1.8, (c - 3)*.15);
+      rs(2, {ac: step >= 0 && step < 3 && temp > 24.2 ? 1 : 0, light: step >= 1 && c < 26, door: step >= 1 && c < 26, n: c >= 9 && c < 22 ? NS[2] : 0, heat: 1, temp});
+      rs(1, {});
+      if(roomLab[2]) roomLab[2].el.querySelector("small").textContent = ["Closed", "AC allowed", "Room ready", "Lecture", "No next lecture: closing"][step + 1];
+    }},
+  {id: "sim", hour: 8, spk: 4, drag: 1, view: {th: 1.5708, ph: .62, d: 38, ox: -250, oy: -50}, run(t, dt, first){ simApi.tick(dt, first); }},
+  {id: "modes", hour: 14.5, spk: 4, drag: 1, view: {th: 1.5708, ph: .62, d: 34, ox: 560}, snap: 1, run(){ modes.apply(); }},
+  {id: "fire", hour: 15, spk: 4, drag: 1, view: {th: 2.2, ph: .58, d: 30, t: [0, 1.3, -3], ox: 430}, snap: 1,
+    run(t){
+      const c = cyc(t, 18), f = c > 2.5 && c < 14;
+      $("#fBanner").classList.toggle("on", f);
+      $$("#fireSteps li").forEach((li, i) => li.classList.toggle("on", f && (c - 2.5) > i*2.5));
+      rs(1, {n: f || c > 16.5 ? 0 : NS[1], evac: 1, light: 1, door: f || c < 2.5, ac: f ? 0 : 1, fire: f, buzzer: f});
+      rs(2, {light: 1, n: 0, ac: 1});
+    }},
+  {id: "evening", hour: 18, spk: 4, drag: 1, view: {th: 1.5708, ph: .7, d: 28, ox: 420},
+    run(t, dt, first){
+      const c = cyc(t, 22), step = c < 4 ? 0 : c < 7 ? 1 : c < 10 ? 2 : c < 17 ? 3 : 2;
+      if(first) { rs(2, {n: NS[2], light: 1, door: 1}); snapAgents(); }
+      $$("#eveSteps li").forEach((li, i) => li.classList.toggle("on", i === step));
+      rs(2, {n: c < 0.5 ? NS[2] : 0, light: c < 7, door: c < 7});
+      const intr = c >= 10.5 && c < 17;
+      rs(1, {intr, light: intr && c < 16});
+    }},
+  {id: "dash", hour: 16, spk: 5, groups: []},
+  {id: "backend", hour: 16.3, spk: 5, groups: ["arch"], view: {th: 1.5708 + .25, ph: .4, d: 66, t: [0, 2, 52], ox: 540}},
+  {id: "challenges", hour: 16.6, spk: 5, spin: 1, view: {th: 1.5708, ph: .55, d: 26, ox: 560, oy: 60}, run(){ rs(1, {light: 1}); rs(2, {light: 1, ac: 1}); }},
+  {id: "impact", hour: 17, spk: 5, groups: ["energy"], view: {th: 1.5708 - .35, ph: .3, d: 38, t: [0, 5.2, -130], ox: -380}},
+  {id: "deploy", hour: 17.5, spk: 5, groups: ["campus"], drag: 1, view: {th: 1.15, ph: .52, d: 82, t: [-6, 0, 130], ox: 420}, run(){ rs(1, {light: 1}); rs(2, {light: 1}); }},
+  {id: "future", hour: 18.15, spk: 5, spin: 1, view: {th: 1.5708, ph: .5, d: 40, ox: 520, oy: -130}, run(){ rs(1, {light: 1, n: 6}); rs(2, {light: 1, n: 8}); }},
+  {id: "fut1", hour: 18.25, spk: 5, spin: 1, view: {th: 1.5708, ph: .55, d: 36, ox: 380, oy: -170}, run(){ rs(1, {light: 1, n: 6}); rs(2, {light: 1, n: 8}); }},
+  {id: "fut2", hour: 18.35, spk: 5, spin: 1, view: {th: 1.5708, ph: .6, d: 40, ox: 520, oy: -200}, run(){ rs(1, {light: 1, n: 6}); rs(2, {light: 1, n: 8}); }},
+  {id: "fut3", hour: 18.45, spk: 5, spin: 1, view: {th: 1.5708 - .5, ph: .55, d: 36, ox: -420, oy: 120}, run(){ rs(1, {light: 1, n: 6}); rs(2, {light: 1, n: 8}); }},
+  {id: "fut4", hour: 18.55, spk: 5, spin: 1, view: {th: 1.5708 + .5, ph: .55, d: 34, ox: 520, oy: 60}, run(){ rs(1, {light: 1, n: 6}); rs(2, {light: 1, n: 8}); }},
+  {id: "thanks", hour: 21, view: {th: 1.5708, ph: .5, d: 40, oy: -230}, snap: 1, run(t, dt, first){
+    // finale: the camera starts low inside the rooms in the dark, the lights come on one room at a time, then it pulls back and circles the maquette
+    if(first){ C.d = 9; C.ph = .1; C.oy = 0; C.th = 1.5708 - 1.2; }
+    const out = t > 1.8;
+    G.d = out ? 40 : 11; G.ph = out ? .5 : .14; G.oy = out ? -230 : 0;
+    G.th = 1.5708 - 1.2 + t*(out ? .32 : .25);
+    rs(1, {light: t > .9, n: 10}); rs(2, {light: t > 1.4, n: 14});
+  }}
+];
+SL.forEach((s, i) => { s.el = $(`.s[data-id="${s.id}"]`); s.n = i; });
+let cur = SL[0];
+
+/* ---------- day simulation (controller rules on a compressed day) */
+simApi = (() => {
+  const LEC = {1: [[480, 570], [585, 675], [720, 810], [840, 930]], 2: [[540, 630], [645, 735], [810, 900], [960, 1050]]};
+  const M0 = 420, M1 = 1260;
+  let m = 465, rate = 4, playing = true, S, absent = new Set(), fire = null, intr = null, log = [];
+  const outT = mm => 26 + 7*Math.sin(Math.PI*(mm - M0)/(M1 - M0));
+  function plan(ch, mm){
+    const L = LEC[ch];
+    for(let i = 0; i < L.length; i++){
+      const [s, e] = L[i], nx = L[i+1], gap = nx ? nx[0] - e : 999, ab = absent.has(ch + ":" + i), prevOpen = i > 0 && s - L[i-1][1] <= 30;
+      if(mm >= s - 15 && mm < s - 10) return {ph: "Cooling before lecture " + (i+1), occ: 0, light: 0, door: prevOpen, acOK: 1};
+      if(mm >= s - 10 && mm < s) return {ph: "Door open, students arriving", occ: ab ? 0 : (mm - s + 10)/10, light: 1, door: 1, acOK: 1};
+      if(mm >= s && mm < e) return ab ? {ph: "No lecturer: empty, lights and AC off", occ: 0, light: mm < s + 1, door: 1, acOK: mm < s + 1} : {ph: "Lecture " + (i+1) + " running", occ: 1, light: 1, door: 1, acOK: 1};
+      if(mm >= e && mm < e + 3) return {ph: "Students leaving", occ: ab ? 0 : 1 - (mm - e)/3, light: 1, door: 1, acOK: 0};
+      if(gap <= 30 && mm >= e + 3 && mm < nx[0] - 15) return {ph: "Break: empty, all off, door open", occ: 0, light: 0, door: 1, acOK: 0};
+      if(gap > 30 && mm >= e + 3 && mm < e + 5) return {ph: nx ? "Closing until the next lecture" : "Last lecture over: closing", occ: 0, light: 1, door: 1, acOK: 0};
+    }
+    return {ph: mm < L[0][0] ? "Closed, waiting for the first lecture" : mm > L[L.length-1][1] ? "Closed for the night" : "Closed until the next lecture", occ: 0, light: 0, door: 0, acOK: 0};
+  }
+  function reset(){ S = {m: M0, T: {1: 26, 2: 26}, ac: {1: 0, 2: 0}, eS: 0, eM: 0, last: {1: "", 2: ""}}; log = []; }
+  function state(ch, mm){
+    let p = plan(ch, mm);
+    if(fire && fire.ch === ch && mm >= fire.at && (fire.end == null || mm < fire.end)) p = {ph: "FIRE: evacuate", occ: 0, light: 1, door: 1, acOK: 0, fire: 1};
+    else if(intr && intr.ch === ch && mm >= intr.at && mm < intr.at + 5 && p.ph.startsWith("Closed")) p = {ph: "Security alert: motion in a locked room", occ: 0, light: 1, door: 0, acOK: 0, intr: 1};
+    return p;
+  }
+  function step(to){
+    while(S.m < to){
+      const dm = Math.min(.25, to - S.m), mm = S.m + dm;
+      [1, 2].forEach(ch => {
+        const p = state(ch, mm), o = outT(mm);
+        if(p.acOK){ if(S.T[ch] >= 25) S.ac[ch] = 1; else if(S.T[ch] <= 24) S.ac[ch] = 0; } else S.ac[ch] = 0;
+        S.T[ch] += ((o - S.T[ch])*.012 + p.occ*.035 - S.ac[ch]*.14)*dm;
+        S.eS += (p.light || S.ac[ch] ? 1 : 0)*dm/60;
+        const L = LEC[ch]; if(mm >= L[0][0] - 15 && mm < L[L.length-1][1] + 60) S.eM += dm/60;
+        if(p.ph !== S.last[ch]){ S.last[ch] = p.ph; log.unshift([mm, ROOM[ch].name, p.ph]); if(log.length > 40) log.pop(); }
+      });
+      S.m = mm;
+    }
+  }
+  function goTo(mm){ mm = clamp(mm, M0, M1); if(mm < S.m){ reset(); } step(mm); m = mm; }
+  // timeline
+  const P = mm => ((mm - M0)/(M1 - M0)*100).toFixed(3) + "%";
+  $("#sTrack").innerHTML = [1, 2].map(ch => `<div class="lane l${ch}" style="top:${ch === 1 ? 0 : 36}px"><em>${ROOM[ch].name}</em>${LEC[ch].map(([s, e]) => `<i style="left:${P(s)};width:calc(${P(e)} - ${P(s)})"></i>`).join("")}</div>`).join("")
+    + `<div class="ticks">${[8, 10, 12, 14, 16, 18, 20].map(h => `<span style="left:${P(h*60)}">${pad(h)}:00</span>`).join("")}</div><div class="head" id="sHead"></div>`;
+  const track = $("#sTrack");
+  let scrub = false;
+  const fromX = e => { const r = track.getBoundingClientRect(); return M0 + clamp((e.clientX - r.left)/r.width, 0, 1)*(M1 - M0); };
+  track.addEventListener("pointerdown", e => { scrub = true; track.setPointerCapture(e.pointerId); goTo(fromX(e)); push(); snapAgents(); });
+  track.addEventListener("pointermove", e => { if(scrub){ goTo(fromX(e)); push(); snapAgents(); } });
+  track.addEventListener("pointerup", () => scrub = false);
+  $("#sPlay").onclick = () => { playing = !playing; if(m >= M1){ reset(); m = 465; step(m); } };
+  $$("[data-spd]").forEach(b => b.onclick = () => { rate = +b.dataset.spd; playing = true; });
+  $("#sAbs").onclick = () => {
+    const L = LEC[1], i = L.findIndex(([s, e]) => m < e - 1);
+    if(i < 0) return;
+    const k = "1:" + i; absent.has(k) ? absent.delete(k) : absent.add(k);
+    if(m > L[i][0] - 10) { const keep = m; reset(); step(keep); }
+  };
+  $("#sFire").onclick = () => {
+    if(fire && fire.end == null){ fire.end = m; push(); return; }
+    fire = {ch: 1, at: m}; playing = true; rate = Math.min(rate, 4);
+  };
+  $("#sIntr").onclick = () => { reset(); m = 1150; step(m); intr = {ch: 1, at: 1152}; fire = null; playing = true; rate = 4; push(); snapAgents(); };
+  function push(){
+    [1, 2].forEach(ch => {
+      const p = state(ch, m), on = S.ac[ch];
+      rs(ch, {light: p.light, ac: on, door: p.door, n: Math.round(p.occ*NS[ch]), fire: p.fire, buzzer: p.fire, evac: p.fire, intr: p.intr, heat: 1, temp: S.T[ch]});
+      const occ = agents.filter(a => a.ch === ch && a.g.visible).length;
+      $("#sR" + ch).innerHTML = `<div class="hd"><b>${ROOM[ch].name}</b><span>${S.T[ch].toFixed(1)} °C</span></div><p class="ph ${p.fire ? "fire" : ""}">${p.ph}</p>
+        <div class="dv"><span class="${p.light ? "on" : ""}">Lights</span><span class="${on ? "on" : ""}">AC</span><span class="${p.door ? "on" : ""}">Door</span><span class="${p.fire ? "on fr" : ""}">${p.fire ? "Buzzer" : occ + " in"}</span></div>`;
+      if(roomLab[ch]) roomLab[ch].el.querySelector("small").textContent = S.T[ch].toFixed(1) + " °C";
+    });
+    const max = Math.max(1, S.eM, S.eS);
+    $("#eS").style.width = (S.eS/max*100) + "%"; $("#eM").style.width = (S.eM/max*100) + "%";
+    $("#eSt").textContent = S.eS.toFixed(1) + " h"; $("#eMt").textContent = S.eM.toFixed(1) + " h";
+    $("#eSv").textContent = S.eM > .5 ? Math.round((1 - S.eS/S.eM)*100) + "% saved so far" : "Waiting for the first lecture";
+    $("#sClock").textContent = hm(m);
+    $("#sHead").style.left = P(m);
+    $("#sPlay").textContent = playing && m < M1 ? "Pause" : "Play";
+    $$("[data-spd]").forEach(b => b.classList.toggle("sel", +b.dataset.spd === rate));
+    const fireOn = fire && fire.end == null && m >= fire.at;
+    $("#sFire").textContent = fireOn ? "Clear the fire" : "Fire in Classroom";
+    $("#sBanner").textContent = "FIRE in the Classroom: doors open, power cut, evacuate"; $("#sBanner").classList.toggle("on", !!fireOn);
+    const li = LEC[1].findIndex(([s, e]) => m < e - 1);
+    $("#sAbs").classList.toggle("sel", li >= 0 && absent.has("1:" + li));
+    $("#sLog").innerHTML = log.slice(0, 2).map(([mm, r, txt]) => `<div><b>${hm(mm)}</b> ${r}: ${txt}</div>`).join("");
+    hourGoal = m/60;
+  }
+  reset(); step(m);
+  return {
+    tick(dt, first){
+      if(first){ hourNow = m/60; snapAgents(); }
+      if(playing && !scrub){ goTo(m + dt*rate); if(m >= M1) playing = false; }
+      push();
+    }
+  };
+})();
+
+/* ---------- manual mode panel */
+const modes = (() => {
+  const DEV = [["light", "Lights"], ["ac", "AC"], ["door", "Door"]];
+  const auto = {1: {light: 1, ac: 1, door: 1, n: NS[1]}, 2: {light: 0, ac: 0, door: 0, n: 0}};
+  let man = {1: {}, 2: {}};
+  function draw(){
+    $("#mtab").innerHTML = [1, 2].map(ch => `<div class="rw"><b>${ROOM[ch].name}</b>${DEV.map(([k, l]) => {
+      const m = man[ch][k], val = m ?? auto[ch][k];
+      return `<button data-ch="${ch}" data-k="${k}" class="${val ? "on" : "off"} ${m != null ? "man" : ""}">${l}<small>${m == null ? "Auto · " : "Manual · "}${k === "door" ? (val ? "open" : "closed") : (val ? "on" : "off")}</small></button>`;
+    }).join("")}</div>`).join("");
+  }
+  $("#mtab").addEventListener("click", e => {
+    const b = e.target.closest("button"); if(!b) return;
+    const ch = +b.dataset.ch, k = b.dataset.k, m = man[ch][k];
+    man[ch][k] = m == null ? 1 : m === 1 ? 0 : null; if(man[ch][k] == null) delete man[ch][k];
+    draw();
+  });
+  $("#allAuto").onclick = () => { man = {1: {}, 2: {}}; draw(); };
+  $("#allOff").onclick = () => { man = {1: {light: 0, ac: 0, door: 0}, 2: {light: 0, ac: 0, door: 0}}; draw(); };
+  draw();
+  return {apply(){ [1, 2].forEach(ch => { const o = Object.assign({}, auto[ch], man[ch]); rs(ch, o); }); }};
+})();
+
+/* ---------- navigation */
+const ribbon = $("#ribbon");
+ribbon.insertAdjacentHTML("beforeend", [6, 9, 12, 15, 18, 21].map(h => `<span class="tk" style="left:${((h - 6)/16*100)}%">${pad(h)}:00</span>`).join(""));
+const spkStart = {};
+function spkClock(){
+  const sp = cur.spk; if(sp == null || spkStart[sp] == null) return;
+  const s = Math.floor((performance.now() - spkStart[sp])/1000), el = $("#spkC");
+  el.textContent = `${Math.floor(s/60)}:${pad(s % 60)} / 5:00`; el.classList.toggle("over", s > 300);
+}
+function goSlide(n, push = true){
+  n = clamp(n, 0, SL.length - 1);
+  const prev = cur; cur = SL[n];
+  SL.forEach(s => s.el.classList.toggle("on", s === cur));
+  t0 = performance.now(); cur.first = true;
+  if(cur.view) view(cur.view); idle = 9;
+  hourGoal = cur.hour;
+  $("#cnt").textContent = `${n + 1} / ${SL.length}`;
+  const sp = cur.spk;
+  $("#spk").classList.toggle("on", sp != null);
+  if(sp != null){ $("#spkN").textContent = sp + 1; $("#spkT").textContent = TEAM[sp][0]; if(spkStart[sp] == null) spkStart[sp] = performance.now(); }
+  $("#hint").textContent = "";
+  if(push && location.hash !== "#" + cur.id) history.replaceState(null, "", "#" + cur.id);
+  $("#fBanner").classList.remove("on");
+  [1, 2].forEach(ch => { if(roomLab[ch]) roomLab[ch].el.querySelector("small").textContent = ""; });
+  if(cur.id !== "maquette") { xray = -1; setXray(cur.xray ? 1 : 0); $("#xrayBtn").classList.remove("sel"); }
+  if(prev !== cur && !cur.run){ rs(1, {}); rs(2, {}); }
+  if(cur.snap && ready && cur.run){ cur.run(0, 0, true); snapAgents(); }
+}
+$("#next").onclick = () => goSlide(cur.n + 1);
+$("#prev").onclick = () => goSlide(cur.n - 1);
+$("#fs").onclick = () => { try{ document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); }catch(e){} };
+addEventListener("keydown", e => {
+  if(e.target.closest && e.target.closest("input,textarea")) return;
+  if(["ArrowRight", "PageDown", " "].includes(e.key)){ e.preventDefault(); goSlide(cur.n + 1); }
+  if(["ArrowLeft", "PageUp"].includes(e.key)){ e.preventDefault(); goSlide(cur.n - 1); }
+  if((e.key === "s" || e.key === "S") && (cur.id || "").indexOf("wiring") === 0) $$(".wrimg").forEach(x => x.classList.toggle("on"));
+  if(e.key === "Home") goSlide(0); if(e.key === "End") goSlide(SL.length - 1);
+});
+addEventListener("hashchange", () => { const i = SL.findIndex(s => "#" + s.id === location.hash); if(i >= 0 && SL[i] !== cur) goSlide(i, false); });
+$("#wrStages").addEventListener("click", e => { const d = e.target.closest("[data-st]"); if(!d) return; cur.wrPick = 1; $("#wr1").dataset.st = d.dataset.st; $$("#wrStages > div").forEach(x => x.classList.toggle("on", x === d)); });
+$("#xrayBtn").onclick = () => { setXray(xray ? 0 : 1); $("#xrayBtn").classList.toggle("sel", !!xray); };
+$("#topBtn").onclick = () => { const top = G.ph < 1.2; view(top ? {th: 1.5708, ph: 1.32, d: 26, ox: 360} : cur.view); $("#topBtn").classList.toggle("sel", top); };
+
+/* ---------- frame loop */
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let last = performance.now();
+const black = new T.Color(0), cTmp = new T.Color();
+const tempColor = t => { const s = [[22, 0x5b8bd6], [24.5, 0x9fb4cc], [26, 0xD4C4A8], [28, 0xe0905f], [30, 0xC8553D]];
+  if(t <= s[0][0]) return lin(s[0][1]);
+  for(let i = 1; i < s.length; i++) if(t <= s[i][0]){ const [a, ca] = s[i-1], [b, cb] = s[i]; return lin(ca).lerp(lin(cb), (t - a)/(b - a)); }
+  return lin(s[s.length-1][1]); };
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt = Math.min(.05, (now - last)/1000), tg = now/1000; last = now;
+  const t = Math.max(0, (now - t0)/1000);
+  if(cur.run && (ready || cur.id === "sim" || cur.id === "modes")) cur.run(t, dt, cur.first);
+  cur.first = false;
+  // sky
+  hourNow += (hourGoal - hourNow)*Math.min(1, dt*(cur.id === "sim" ? 8 : 1.6));
+  const [a, b] = sky(hourNow);
+  stage.style.setProperty("--skyA", a); stage.style.setProperty("--skyB", b);
+  stage.classList.toggle("night", hourNow < 6.2 || hourNow > 19.1);
+  const df = dayF(hourNow);
+  $("#sun").style.opacity = (.15 + df*.5).toFixed(2);
+  $("#sun").style.left = (200 + (hourNow - 6)/16*1300).toFixed(0) + "px";
+  $("#sun").style.background = hourNow > 19.1 || hourNow < 6.2 ? "radial-gradient(circle,#415A77,transparent 65%)" : "radial-gradient(circle,#D4C4A8,transparent 65%)";
+  const rp = clamp((hourNow - 6)/16, 0, 1)*100;
+  $("#rdot").style.left = rp + "%"; $("#rnow").style.left = rp + "%"; $("#rnow").textContent = hm(hourNow*60);
+  if(!glOK) return;
+  // camera
+  idle += dt;
+  if(cur.spin && !reduce && idle > (cur.spinFast ? .3 : 2)) G.th += dt*(cur.spinFast || .09);
+  if(cur.sway && !reduce && idle > 2){ G.th = cur.view.th + Math.sin(t*.5)*.32; G.ph = cur.view.ph + Math.sin(t*.37)*.04; }
+  const k = Math.min(1, dt*2.2);
+  C.th += (G.th - C.th)*k; C.ph += (G.ph - C.ph)*k; C.d += (G.d - C.d)*k; C.t.lerp(G.t, k); C.ox += (G.ox - C.ox)*k; C.oy += (G.oy - C.oy)*k;
+  cam.position.set(C.t.x + C.d*Math.cos(C.ph)*Math.sin(C.th), C.t.y + C.d*Math.sin(C.ph), C.t.z + C.d*Math.cos(C.ph)*Math.cos(C.th));
+  cam.lookAt(C.t); cam.setViewOffset(1920, 1080, -C.ox, -C.oy, 1920, 1080); cam.updateMatrixWorld();
+  // lights follow the hour
+  hemi.intensity = .22 + df*.45; sun.intensity = .08 + df*.8; rim.intensity = .25 + (1 - df)*.35;
+  sun.color.setHex(hourNow > 17 || hourNow < 7.5 ? 0xffd9a8 : 0xfff4e0);
+  // groups appear and disappear
+  const want = cur.groups || ["model"];
+  for(const name in groups){
+    const g = groups[name], on = want.includes(name) ? 1 : 0;
+    g.userData.v += (on - g.userData.v)*Math.min(1, dt*3.2);
+    const v = g.userData.v; g.visible = name === "model" ? !!on : v > .01;
+    if(name !== "model") g.scale.setScalar(Math.max(.001, ease(clamp(v, 0, 1))));
+  }
+  if(groups.bars.visible) groups.bars.userData.bars.forEach(o => { const f = clamp((t - .3 - o.d)/.9, 0, 1); o.b.scale.y = Math.max(.001, ease(cur.id === "survey" ? f : 1)); });
+  if(groups.energy.visible) groups.energy.userData.blocks.forEach(o => { const f = clamp((t - .4 - o.d)/.4, 0, 1); o.b.position.y = o.y + (1 - ease(f))*6; o.b.visible = f > 0; });
+  if(groups.arch.visible) groups.arch.userData.packets.forEach(p => { const u = ((tg*.32 + p.off) % 1); p.m.position.copy(p.curve.getPointAt(p.back ? 1 - u : u)); });
+  if(ready && groups.model.visible){
+    mg.updateMatrixWorld();
+    for(const ch of [1, 2]){
+      const o = R[ch], s = ST[ch], blink = (tg*4 | 0) % 2;
+      o.doorAng += ((s.door ? ROOM[ch].door.dir*1.45 : 0) - o.doorAng)*Math.min(1, dt*(s.fire ? 6 : 2.4));
+      o.hinge.rotation.y = o.doorAng;
+      const lt = s.light ? 1 : 0, night = 1 - df;
+      o.lamp.intensity += (lt*(2.6 + night*1.4) - o.lamp.intensity)*k*2;
+      o.glow.material.opacity += (lt*(.3 + night*.25) - o.glow.material.opacity)*k*2;
+      o.dim.material.opacity += ((1 - lt)*(.32 + night*.3) - o.dim.material.opacity)*k*2;
+      o.ledMats.forEach((m, i) => { m.emissive.copy(lt ? cTmp.setHex(0xffd98f) : black); m.emissiveIntensity = lt ? 2.4 : 0; m.color.copy(lt ? cTmp.setHex(0xfff3d6) : o.ledBase[i]); });
+      o.grilleMats.forEach(m => { m.emissive.copy(s.ac ? cTmp.setHex(0x4f8fe0) : black); m.emissiveIntensity = s.ac ? .9 : 0; });
+      if(s.ac) o.rotor.rotation.x += dt*22;
+      o.airMat.opacity += ((s.ac ? .6 : 0) - o.airMat.opacity)*k*2;
+      if(o.airMat.opacity > .01){
+        const A = o.air, P = o.airPts.geometry.attributes.position;
+        for(let i = 0; i < A.n; i++){
+          A.life[i] += dt*(.35 + A.seed[i]*.25); if(A.life[i] > 1){ A.life[i] = 0; A.seed[i] = Math.random(); }
+          const L = A.life[i], sp = A.seed[i] - .5;
+          P.setXYZ(i, A.src.x + .01 + L*.22, A.src.y - L*L*.12 + Math.sin(tg*2 + i)*.002, A.src.z + sp*(.02 + L*.14));
+        }
+        P.needsUpdate = true;
+      }
+      o.heat.material.opacity += ((s.heat ? .4 : 0) - o.heat.material.opacity)*k*2;
+      o.heat.material.color.copy(tempColor(s.temp));
+      const inside = agents.some(a => a.ch === ch && a.g.visible) || s.intr;
+      const ph = (tg*.7) % 1; o.ring.scale.setScalar(.6 + ph*3.2); o.ring.material.opacity = inside ? (1 - ph)*.8 : 0;
+      o.fire.visible = !!s.fire;
+      if(s.fire){ o.flames.forEach((f, i) => { f.scale.set(1, .7 + .6*Math.abs(Math.sin(tg*9 + i*1.3)), 1); f.material.opacity = .65 + .3*Math.sin(tg*13 + i); }); o.fireLight.intensity = 2.4 + Math.sin(tg*22)*.9; }
+      else o.fireLight.intensity = 0;
+      o.smoke.material.opacity += ((s.fire ? .35 : 0) - o.smoke.material.opacity)*k;
+      if(o.smoke.material.opacity > .01){
+        const P = o.smoke.geometry.attributes.position, f = ROOM[ch].fire;
+        for(let i = 0; i < 40; i++){ o.smokeL[i] = (o.smokeL[i] + dt*.25) % 1; const L = o.smokeL[i]; P.setXYZ(i, f[0] + Math.sin(i*2.1 + L*3)*.02*L, f[1] + .02 + L*.17, f[2] + Math.cos(i*1.7)*.025*L); }
+        P.needsUpdate = true;
+      }
+      const bz = s.buzzer && blink;
+      o.alarm.intensity = bz ? 2.4 : 0;
+      o.beacon.material.color.setHex(bz ? 0xff5a3a : 0x5a2a22);
+      o.intr.visible = !!s.intr;
+      if(s.intr){ const a = tg*.8; o.intr.position.set(.04 + Math.cos(a)*.05, FLOOR, ROOM[ch].cz + Math.sin(a)*.05); o.intr.rotation.y = -a; }
+    }
+    // students walk the path from outside the door to their seat
+    for(const a of agents){
+      const s = ST[a.ch], want = a.i < s.n;
+      if(want !== a.want){ a.want = want; a.delay = s.evac ? (a.i % 8)*.08 : (want ? a.i*.22 : (NS[a.ch] - a.i)*.12); }
+      if(a.delay > 0) a.delay -= dt;
+      else {
+        const tgt = want ? a.L : 0, sp = (s.evac && !want ? .2 : .09)*dt, prev = a.s;
+        a.s += clamp(tgt - a.s, -sp, sp);
+        const moving = Math.abs(a.s - prev) > 1e-6;
+        a.g.visible = a.s > .02;
+        if(a.g.visible){
+          at(a, a.s, a.g.position);
+          if(moving){ const nx = at(a, clamp(a.s + (a.s > prev ? .004 : -.004), 0, a.L), tmpV); a.g.rotation.y = Math.atan2(nx.x - a.g.position.x, nx.z - a.g.position.z); a.g.position.y += Math.abs(Math.sin(tg*14 + a.i))*.0018; }
+          else if(a.s >= a.L - 1e-4) a.g.rotation.y = a.rot;
+        }
+      }
+    }
+  }
+  // dim the model behind full-width text slides
+  $("#cv").style.opacity = cur.dimModel ? .35 : 1;
+  renderer.render(sc, cam);
+  placeLabels();
+}
+
+/* ---------- start */
+if(glOK){
+  setup();
+  makeRoomLabels();
+  loadGLB("campus_model.json", f => { $("#loadBar").style.width = (f*100).toFixed(0) + "%"; $("#loadT").textContent = `Loading the 3D maquette… ${(f*100).toFixed(0)}%`; })
+    .then(glb => { $("#loadT").textContent = "Building the rooms…"; return new Promise(r => setTimeout(() => r(glb), 30)); })
+    .then(glb => {
+      buildModel(glb);
+      xrayMats.forEach(m => { m.userData.wasT = m.transparent; m.userData.op = m.opacity; });
+      ready = true; $("#load").style.display = "none";
+      if(cur.xray) { xray = 0; setXray(1); }
+      if(cur.snap) { cur.run && cur.run(0, 0, true); snapAgents(); }
+    })
+    .catch(e => { console.error(e); $("#loadT").textContent = "The 3D model could not load: " + e.message; $("#loadBar").style.background = "#C8553D"; });
+} else { $("#load").style.display = "none"; }
+const start = SL.findIndex(s => "#" + s.id === location.hash);
+goSlide(start >= 0 ? start : 0, false);
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

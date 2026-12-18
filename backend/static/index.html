@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmartCampus Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  calm building-control room on paper-light ground; one colour per state
+   IDEA   a facility monitor: the two rooms as a model in the middle of the page, readings beside them
+   PICTURE fixed 3D model of Classroom + Hall 1 (lecture-hall tiers) sitting directly on the page, no frame
+   COLOUR person's palette: #F4F1DE ground, #D4C4A8 sand, #778D7A sage, #415A77 steel, #1B263B / #0D1B2A ink; terracotta for fire
+   TYPE   Inter
+   LAYOUT centred title; model + room cards; timeline; round manual buttons; chart + log; phone: one column */
+:root{--bg:#F4F1DE;--panel:#FBF9F1;--panel2:#EEE8D5;--line:#DDD4BD;--ink:#0D1B2A;--ink2:#1B263B;--steel:#415A77;--steelT:#9fb4cc;--sage:#778D7A;--sageD:#56695a;--sand:#D4C4A8;--sandD:#8a7350;--mute:#5f6b78;--fire:#C8553D;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body::before,body::after{content:"";position:fixed;z-index:-1;pointer-events:none;border-radius:50%;filter:blur(70px);opacity:.55}
+body::before{width:46vmax;height:46vmax;left:-12vmax;top:-10vmax;background:radial-gradient(circle,#D4C4A8 0%,transparent 68%);animation:drift1 26s ease-in-out infinite alternate}
+body::after{width:40vmax;height:40vmax;right:-10vmax;bottom:-12vmax;background:radial-gradient(circle,#9fb4cc 0%,transparent 68%);animation:drift2 32s ease-in-out infinite alternate}
+.bgfx{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.bgfx i{position:absolute;border-radius:50%;filter:blur(60px);opacity:.38}
+.bgfx i:nth-child(1){width:30vmax;height:30vmax;left:40%;top:30%;background:radial-gradient(circle,#778D7A 0%,transparent 70%);animation:drift3 38s ease-in-out infinite alternate}
+.bgfx i:nth-child(2){width:22vmax;height:22vmax;left:70%;top:-6%;background:radial-gradient(circle,#415A77 0%,transparent 70%);opacity:.18;animation:drift1 44s ease-in-out infinite alternate-reverse}
+.bgfx b{position:absolute;inset:0;background-image:radial-gradient(rgba(65,90,119,.16) 1px,transparent 1.4px);background-size:28px 28px;animation:dots 60s linear infinite;mask-image:linear-gradient(180deg,#000,transparent 75%);-webkit-mask-image:linear-gradient(180deg,#000,transparent 75%)}
+@keyframes drift1{to{transform:translate(18vw,14vh) scale(1.15)}}
+@keyframes drift2{to{transform:translate(-20vw,-16vh) scale(.9)}}
+@keyframes drift3{0%{transform:translate(0,0)}50%{transform:translate(-22vw,12vh) scale(1.2)}100%{transform:translate(10vw,-14vh) scale(.9)}}
+@keyframes dots{to{background-position:280px 140px}}
+@media(prefers-reduced-motion:reduce){body::before,body::after,.bgfx i,.bgfx b{animation:none}}
+html{background:var(--bg)}
+html,body{margin:0;color:var(--ink);font:15px/1.5 Inter,system-ui,"Segoe UI",sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--steel);outline-offset:2px}
+.wrap{max-width:1400px;margin:0 auto;padding:22px max(2vw,14px) 44px}
+header{display:flex;flex-direction:column;align-items:center;gap:14px;margin-bottom:10px;text-align:center}
+h1{font-size:clamp(30px,4vw,46px);line-height:1.05;margin:0;letter-spacing:-.025em;font-weight:700;color:var(--ink2)}
+h1 small{display:block;font-size:14px;color:var(--mute);font-weight:400;margin-top:8px;letter-spacing:0}
+.badges{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+.badge{font-size:13px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);white-space:nowrap;display:inline-flex;align-items:center;gap:7px}
+.badge::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mute)}
+.badge.ok::before{background:var(--sage)}.badge.warn::before{background:#c9a86a}.badge.bad::before{background:var(--fire)}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:10px 18px;min-height:44px;font-weight:500;transition:border-color .15s,background .15s}
+.btn:hover{border-color:var(--steel)}
+.btn.primary{background:var(--ink2);color:var(--bg);border-color:var(--ink2);font-weight:700;padding-inline:26px}
+.btn.primary:hover{background:var(--steel)}
+.btn.danger{border-color:#e2b3a6;color:#9b3b27;background:#f8e6df}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+h2{font-size:18px;margin:0 0 10px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;font-weight:600;color:var(--ink2)}
+h2 .hint{font-size:13px;color:var(--mute);font-weight:400}
+section{margin-top:26px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px}
+.top{display:grid;grid-template-columns:minmax(0,2.6fr) minmax(250px,1fr);gap:14px;align-items:stretch}
+.stage{position:relative;height:min(46vh,430px);min-height:300px}
+.stage canvas{display:block;width:100%;height:100%}
+.stage .clock{position:absolute;top:6px;left:6px;pointer-events:none}
+.clock b{font-size:30px;font-variant-numeric:tabular-nums;display:block;line-height:1.05;color:var(--ink2);letter-spacing:-.02em}
+.clock span{font-size:12.5px;color:var(--mute)}
+.stage .offline{position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:13.5px;color:#9b3b27;pointer-events:none}
+.rlabels{position:absolute;inset:0;pointer-events:none}
+.rlabel{position:absolute;transform:translate(-50%,-100%);font-size:clamp(17px,1.8vw,24px);font-weight:700;color:var(--ink2);letter-spacing:-.01em;white-space:nowrap;text-align:center;line-height:1.1}
+.rlabel small{display:block;font-size:12px;font-weight:500;color:var(--mute);letter-spacing:0;margin-top:3px}
+.rooms{display:grid;gap:12px;grid-auto-rows:1fr}
+.room{padding:16px 18px;display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+.room .big{margin:0}
+.room .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.room .hd h3{margin:0;font-size:17px;font-weight:600}
+.phase{font-size:11.5px;padding:2px 8px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);white-space:nowrap}
+.phase.lecture{color:var(--steel);border-color:var(--steelT)}
+.phase.fire{color:#fff;background:var(--fire);border-color:var(--fire);font-weight:700;animation:pulse .8s infinite alternate}
+@keyframes pulse{to{opacity:.6}}
+.big{display:flex;align-items:flex-end;gap:10px;margin:4px 0 6px}
+.big .t{font-size:clamp(32px,3vw,52px);line-height:1;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.02em;color:var(--ink2)}
+.big .t small{font-size:16px;color:var(--mute);font-weight:400}
+.big .t.na{color:#b9b19c}
+.big .meta{font-size:13px;line-height:1.35;color:var(--mute);padding-bottom:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;padding:4px 10px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.chip.on{color:var(--ink)}
+.chip.tec.on{border-color:var(--steel);background:#dde5ef;color:var(--steel)}
+.chip.fan.on{border-color:var(--sage);background:#e1e8df;color:var(--sageD)}
+.chip.light.on{border-color:#c9b58f;background:#f1e8d4;color:var(--sandD)}
+.chip.door.on{border-color:var(--steelT);background:#e6ecf3;color:var(--steel)}
+.chip.alert.on{border-color:var(--fire);background:#f8e6df;color:#9b3b27}
+.chip.motion.on{border-color:#c9b58f;background:#f1e8d4;color:var(--sandD)}
+.chip.man{border-style:dashed}
+.nxt{font-size:12px;color:var(--mute);margin-top:6px;line-height:1.35}
+.tl{padding:12px 16px;display:grid;gap:12px}
+.tlrow{display:grid;grid-template-columns:90px minmax(0,1fr);gap:10px;align-items:center}
+.tlrow .n{font-size:13px;color:var(--mute)}
+.bar{position:relative;display:flex;height:30px;border-radius:999px;overflow:hidden;background:var(--panel2)}
+.seg{display:flex;align-items:center;justify-content:center;font-size:11.5px;white-space:nowrap;overflow:hidden;border-right:2px solid var(--panel);color:var(--ink);font-weight:600}
+.seg.precool{background:#c5d3e2}.seg.opening{background:#b7c4b6}.seg.lecture{background:var(--sand)}.seg.lecture.alt{background:#c7b48f}.seg.closing{background:var(--steel);color:var(--bg)}
+.cursor{position:absolute;top:0;bottom:0;width:3px;background:var(--ink);box-shadow:0 0 0 2px var(--panel);transition:left .6s linear}
+.leftcol{min-width:0}
+.mhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:4px 0 8px}
+.mhead h2{margin:0;font-size:16px}
+.mhead .hint{cursor:help}
+.manual{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mroom{padding:10px 12px}
+.mroom .hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px}
+.mroom h3{margin:0;font-size:15px;font-weight:600}
+.mroom .hd .acts{display:flex;gap:6px;flex-wrap:wrap}
+.tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px 4px}
+.cell{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
+.orb{--c:var(--steel);--ic:#fff;--glow:#415A7755;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);background:radial-gradient(circle at 35% 30%,#fffef8,#ebe4cf);color:#8b8e8c;box-shadow:0 2px 6px #0D1B2A14;transition:background .25s,border-color .25s,box-shadow .25s,color .25s,transform .15s}
+.orb svg{width:23px;height:23px;transition:transform .25s}
+.orb:hover{border-color:var(--c);color:var(--c);transform:translateY(-2px)}
+.orb:active{transform:scale(.94)}
+.orb.on{background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--c) 65%,#fff),var(--c));border-color:var(--c);color:var(--ic);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 20%,transparent),0 10px 24px var(--glow)}
+.orb.on svg{transform:scale(1.06)}
+.orb.tec{--c:#415A77;--ic:#F4F1DE;--glow:#415A7766}.orb.fan{--c:#778D7A;--ic:#F4F1DE;--glow:#778D7A66}.orb.light{--c:#D4C4A8;--ic:#1B263B;--glow:#c9b58f88}
+.orb.door{--c:#7f9cc4;--ic:#F4F1DE;--glow:#7f9cc466}.orb.buzzer{--c:#C8553D;--ic:#fff;--glow:#C8553D77}.orb.motion{--c:#1B263B;--ic:#D4C4A8;--glow:#1B263B44}
+.orb.fan.on svg{animation:spin 1.6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.orb.locked{border-color:var(--fire);box-shadow:0 0 0 3px #C8553D44}
+.cell .nm{font-size:12px;font-weight:600;line-height:1.15;margin-top:2px}
+.cell .sv{font-size:11px;color:var(--mute);line-height:1.2}
+.cell .sv b{color:var(--ink);font-weight:600}
+.tag{font-size:10.5px;line-height:1;padding:4px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mute);background:transparent;min-height:20px;white-space:nowrap}
+button.tag{cursor:pointer;border-color:var(--ink2);background:var(--ink2);color:var(--bg);font-weight:600}
+button.tag:hover{background:var(--steel)}
+.cell .pin{font-size:10.5px;color:#8f968f}
+.pill{border:1px solid var(--line);background:transparent;border-radius:999px;padding:5px 11px;min-height:30px;font-weight:500;font-size:12px}
+.pill:hover{border-color:var(--steel);color:var(--steel)}
+.pill.accent{border-color:var(--steel);background:#dde5ef;color:var(--steel)}
+.lower{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px}
+.chart{padding:12px 14px}
+.fig{position:relative;height:240px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--mute);flex-wrap:wrap}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:14px;text-align:center;padding:20px}
+.empty[hidden]{display:none}
+.log{padding:6px 14px;max-height:330px;overflow:auto}
+.ev{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:8px;font-size:13.5px;padding:7px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.ev time{color:var(--mute);font-variant-numeric:tabular-nums;font-size:12px;white-space:nowrap}
+.ev .who{font-size:12px;padding:1px 8px;border-radius:999px;background:var(--panel2);white-space:nowrap}
+.ev.fire,.ev.security{color:#9b3b27}
+.ev.manual .who{color:var(--steel)}
+.tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.tool{padding:14px 16px}
+.tool h3{margin:0 0 8px;font-size:15px;font-weight:600}
+.sched{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:6px}
+.sched li{display:flex;gap:6px;align-items:center}
+.sched li b{font-size:12px;color:var(--mute);width:20px}
+.sched input{flex:1;background:#fff;border:1px solid var(--line);border-radius:10px;color:var(--ink);font:inherit;font-size:16px;padding:7px 10px}
+.x{border:1px solid var(--line);background:transparent;border-radius:50%;width:42px;height:42px;color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.simbox{padding:14px 16px;border-style:dashed;border-color:#c9b58f;background:#f8f3e4}
+.simbox .head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.simbox .head>div{flex:1 1 380px}
+.simgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}
+.seg3{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--panel)}
+.seg3 button{border:0;background:transparent;padding:0 14px;min-height:40px;font-size:13px;color:var(--mute)}
+.seg3 button+button{border-left:1px solid var(--line)}
+.seg3 button.sel{background:var(--steel);color:var(--bg);font-weight:600}
+.note{font-size:12.5px;color:var(--mute);margin:6px 0 0}
+.simtag{font-size:11px;font-weight:700;color:var(--bg);background:var(--sandD);border-radius:6px;padding:1px 6px;margin-left:8px;vertical-align:middle}
+@media(max-width:1100px){.manual{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:980px){.top,.lower{grid-template-columns:minmax(0,1fr)}.rooms{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.manual,.tools,.rooms,.simgrid{grid-template-columns:minmax(0,1fr)}.tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 6px}.stage{height:300px;min-height:0}.stage .clock{top:auto;bottom:2px}.clock b{font-size:22px}.tlrow{grid-template-columns:minmax(0,1fr)}.big .t{font-size:30px}}
+@media(prefers-reduced-motion:reduce){.phase.fire,.orb.fan.on svg{animation:none}.cursor,.orb{transition:none}}
+/* ---------- full-page 3D mode ---------- */
+.btn3d{background:linear-gradient(135deg,#1B263B,#415A77);color:#F4F1DE;border-color:#1B263B;font-weight:700;display:inline-flex;align-items:center;gap:8px;padding-inline:20px}
+.btn3d:hover{background:linear-gradient(135deg,#415A77,#778D7A);border-color:#415A77}
+.btn3d svg{width:18px;height:18px}
+body.is3d{overflow:hidden}
+body.is3d .wrap{display:none}
+#v3d{position:fixed;inset:0;z-index:50;overflow:hidden;color:#F4F1DE;background:radial-gradient(120% 95% at 50% 38%,#24384f 0%,#132235 48%,#0a1420 100%);animation:v3in .7s cubic-bezier(.2,.7,.2,1)}
+#v3d[hidden]{display:none}
+@keyframes v3in{from{opacity:0;transform:scale(1.05)}}
+#cv3{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+#cv3.drag{cursor:grabbing}
+.glass{background:rgba(13,27,42,.64);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);border:1px solid rgba(244,241,222,.14);border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.35)}
+.v3btn{border:1px solid rgba(244,241,222,.22);background:rgba(244,241,222,.06);color:#F4F1DE;border-radius:999px;padding:8px 15px;min-height:40px;font-weight:500;font-size:13.5px;transition:background .15s,border-color .15s;white-space:nowrap}
+.v3btn:hover{background:rgba(244,241,222,.14);border-color:rgba(244,241,222,.4)}
+.v3btn.pri{background:#F4F1DE;color:#0D1B2A;border-color:#F4F1DE;font-weight:700}
+.v3btn.pri:hover{background:#D4C4A8}
+.v3btn.warn{background:rgba(200,85,61,.25);border-color:#C8553D;color:#ffd9cf}
+.v3btn:disabled{opacity:.35;cursor:not-allowed}
+.v3btn.sel{background:#778D7A;border-color:#778D7A;color:#0D1B2A;font-weight:600}
+.v3top{position:absolute;top:12px;left:12px;right:12px;display:flex;align-items:center;gap:10px;padding:8px 10px 8px 16px;flex-wrap:wrap}
+.v3top h2{margin:0;font-size:17px;color:#F4F1DE;display:flex;align-items:center;gap:10px;white-space:nowrap}
+.v3top h2 i{font-style:normal;font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;background:#778D7A;color:#0D1B2A;letter-spacing:.06em}
+.v3clock{display:flex;flex-direction:column;line-height:1.05;margin-left:6px;padding-left:14px;border-left:1px solid rgba(244,241,222,.15)}
+.v3clock b{font-size:20px;font-variant-numeric:tabular-nums}
+.v3clock span{font-size:11px;color:#9fb4cc}
+.v3badges{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.v3b{font-size:12px;padding:5px 10px;border-radius:999px;border:1px solid rgba(244,241,222,.16);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:#d9d3bd}
+.v3b::before{content:"";width:7px;height:7px;border-radius:50%;background:#7a8591}
+.v3b.ok::before{background:#9dc29f}.v3b.warn::before{background:#e0bf7a}.v3b.bad::before{background:#e07a5f}
+.v3acts{display:flex;gap:6px;flex-wrap:wrap}
+.rp{position:absolute;top:96px;width:300px;max-height:calc(100% - 196px);overflow:auto;padding:14px 16px;transition:left .5s,right .5s}
+.rp.L{left:12px}.rp.R{right:12px}
+.rp .hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rp h3{margin:0;font-size:18px;font-weight:700;display:flex;align-items:center;gap:8px}
+.rp h3 .dot{width:10px;height:10px;border-radius:50%}
+.rp .ph{font-size:11.5px;padding:3px 9px;border-radius:999px;background:rgba(244,241,222,.1);white-space:nowrap}
+.rp .ph.lecture{background:#415A77}
+.rp .ph.fire{background:#C8553D;color:#fff;font-weight:700;animation:pulse .8s infinite alternate}
+.rp .tmp{display:flex;align-items:flex-end;gap:12px;margin:10px 0 4px}
+.rp .tmp b{font-size:46px;line-height:1;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.rp .tmp b small{font-size:16px;font-weight:400;color:#9fb4cc}
+.rp .tmp span{font-size:12.5px;color:#b8c3cf;line-height:1.35;padding-bottom:3px}
+.rp .now{font-size:12px;color:#b8c3cf;margin-bottom:10px}
+.rp .orbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 6px;padding:10px 0;border-top:1px solid rgba(244,241,222,.1);border-bottom:1px solid rgba(244,241,222,.1)}
+.rp .orb{width:46px;height:46px}
+.rp .orb svg{width:21px;height:21px}
+.rp .cell .nm{color:#F4F1DE;font-size:11.5px}
+.rp .cell .sv{color:#9fb4cc;font-size:10.5px}
+.rp .cell .sv b{color:#F4F1DE}
+.rp .sens{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.rp .sens span{font-size:11.5px;padding:3px 9px;border-radius:999px;border:1px solid rgba(244,241,222,.16);color:#c9d2dc}
+.rp .sens span.hot{border-color:#C8553D;background:rgba(200,85,61,.25);color:#ffd9cf}
+.rp .sens span.mv{border-color:#D4C4A8;background:rgba(212,196,168,.18);color:#F4F1DE}
+.rp .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.rp .acts .v3btn{min-height:32px;padding:5px 11px;font-size:12px}
+.rp .simrow{margin-top:10px;padding-top:10px;border-top:1px dashed rgba(212,196,168,.35)}
+.rp .simrow p{margin:0 0 6px;font-size:11px;color:#D4C4A8;font-weight:600;letter-spacing:.04em}
+.v3bot{position:absolute;bottom:14px;left:0;right:0;margin:0 auto;width:max-content;display:flex;gap:6px;padding:6px;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 24px)}
+.v3bot .sep{width:1px;background:rgba(244,241,222,.15);margin:4px 2px}
+.v3log{position:absolute;left:12px;bottom:14px;width:300px;padding:10px 12px;font-size:12px;display:grid;gap:5px}
+.v3log div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;color:#c9d2dc;line-height:1.3}
+.v3log time{color:#7f93a8;font-variant-numeric:tabular-nums}
+.v3log .fire,.v3log .security{color:#ffb4a2}
+.v3hint{position:absolute;right:14px;bottom:18px;font-size:11.5px;color:#8ea2b6;text-align:right;line-height:1.4;pointer-events:none}
+.pin{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:999px;background:rgba(13,27,42,.82);border:1px solid rgba(244,241,222,.2);color:#F4F1DE;font-size:11.5px;white-space:nowrap;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);will-change:transform;transition:border-color .2s,background .2s;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.pin::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:12px;background:rgba(244,241,222,.45)}
+.pin i{--c:#415A77;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:rgba(244,241,222,.1);color:#b8c3cf;transition:background .2s,color .2s,box-shadow .2s}
+.pin i svg{width:14px;height:14px}
+.pin span{display:flex;flex-direction:column;line-height:1.1;text-align:left}
+.pin span b{font-size:11.5px}
+.pin span em{font-style:normal;font-size:10.5px;color:#9fb4cc}
+.pin.on i{background:var(--c);color:#0D1B2A;box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 30%,transparent),0 0 16px var(--c)}
+.pin.on{border-color:color-mix(in srgb,var(--pc,#F4F1DE) 60%,transparent)}
+.pin:hover{background:rgba(27,38,59,.95);border-color:#F4F1DE}
+.pin.ac i{--c:#9fb4cc}.pin.light i{--c:#f2dca4}.pin.door i{--c:#9dc29f}
+.pin.man span b::after{content:" · manual";font-weight:400;color:#D4C4A8}
+.rl3{position:absolute;left:0;top:0;text-align:center;pointer-events:auto;cursor:pointer;will-change:transform;border:0;background:none;color:#F4F1DE;padding:0}
+.rl3 b{display:block;font-size:clamp(16px,1.6vw,22px);font-weight:700;text-shadow:0 2px 14px rgba(0,0,0,.8);letter-spacing:-.01em}
+.rl3 small{display:inline-block;font-size:12px;margin-top:3px;padding:2px 9px;border-radius:999px;background:rgba(13,27,42,.75);color:#D4C4A8}
+.rl3.fire small{background:#C8553D;color:#fff;font-weight:700}
+.v3fire{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 180px 50px rgba(200,85,61,.6);animation:pulse .7s infinite alternate}
+.v3banner{position:absolute;top:88px;left:50%;transform:translateX(-50%);background:#C8553D;color:#fff;font-weight:700;padding:10px 22px;border-radius:999px;font-size:15px;box-shadow:0 10px 30px rgba(200,85,61,.5);white-space:nowrap;animation:pulse .7s infinite alternate}
+.v3warn{position:absolute;top:88px;left:50%;transform:translateX(-50%);background:rgba(224,191,122,.18);border:1px solid #e0bf7a;color:#f3dfb1;padding:7px 16px;border-radius:999px;font-size:13px;white-space:nowrap}
+.v3load{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.v3load div{width:min(360px,80vw);padding:18px 20px;text-align:center}
+.v3load p{margin:0 0 10px;font-size:14px}
+.v3load .bar3{height:6px;border-radius:999px;background:rgba(244,241,222,.12);overflow:hidden}
+.v3load .bar3 i{display:block;height:100%;width:0;background:linear-gradient(90deg,#778D7A,#D4C4A8);transition:width .2s}
+[hidden]{display:none!important}
+
+/* ---------- 3D mode: light theme ---------- */
+#v3d{color:#0D1B2A;background:transparent}
+#v3d .glass{background:rgba(251,249,241,.8);border-color:#DDD4BD;box-shadow:0 12px 34px rgba(13,27,42,.12)}
+#v3d .v3btn{border-color:#DDD4BD;background:#FBF9F1;color:#1B263B}
+#v3d .v3btn:hover{border-color:#415A77;background:#fff}
+#v3d .v3btn.pri{background:#1B263B;border-color:#1B263B;color:#F4F1DE}
+#v3d .v3btn.pri:hover{background:#415A77}
+#v3d .v3btn.warn{background:#f8e6df;border-color:#e2b3a6;color:#9b3b27}
+#v3d .v3btn.sel{background:#778D7A;border-color:#778D7A;color:#fff}
+#v3d .v3top h2{color:#1B263B}
+#v3d .v3clock{border-left-color:#DDD4BD}.v3clock span{color:#5f6b78!important}
+#v3d .v3b{border-color:#DDD4BD;color:#3b4a5c;background:#FBF9F1}
+#v3d .rp .ph{background:#EEE8D5;color:#1B263B}
+#v3d .rp .ph.lecture{background:#415A77;color:#F4F1DE}
+#v3d .rp .ph.fire{background:#C8553D;color:#fff}
+#v3d .rp .tmp b{color:#1B263B}
+#v3d .rp .tmp b small,#v3d .rp .tmp span,#v3d .rp .now{color:#5f6b78}
+#v3d .rp .orbs{border-color:#DDD4BD}
+#v3d .rp .cell .nm{color:#1B263B}
+#v3d .rp .cell .sv{color:#5f6b78}#v3d .rp .cell .sv b{color:#1B263B}
+#v3d .rp .sens span{border-color:#DDD4BD;color:#3b4a5c}
+#v3d .rp .sens span.hot{border-color:#C8553D;background:#f8e6df;color:#9b3b27}
+#v3d .rp .sens span.mv{border-color:#c9b58f;background:#f1e8d4;color:#8a7350}
+#v3d .rp .simrow{border-top-color:#c9b58f}#v3d .rp .simrow p{color:#8a7350}
+#v3d .v3log div{color:#3b4a5c}#v3d .v3log time{color:#8a93a0}#v3d .v3log .fire,#v3d .v3log .security{color:#9b3b27}
+#v3d .v3hint{color:#5f6b78}
+#v3d .rl3 b{color:#1B263B;text-shadow:0 1px 10px rgba(255,255,255,.95),0 0 2px rgba(255,255,255,.9)}
+#v3d .rl3 small{background:rgba(27,38,59,.85);color:#F4F1DE}
+#v3d .rl3.fire small{background:#C8553D}
+#v3d .v3warn{background:#fbf1dc;color:#8a6420}
+#v3d .v3load .bar3{background:#EEE8D5}
+#v3d .v3fire{box-shadow:inset 0 0 180px 50px rgba(200,85,61,.45)}
+/* side panels, event log and view bar stay dark on the light page */
+#v3d .rp,#v3d .v3log,#v3d .v3bot{background:rgba(13,27,42,.88);border-color:rgba(13,27,42,.9);box-shadow:0 14px 36px rgba(13,27,42,.28);color:#F4F1DE}
+#v3d .rp .ph{background:rgba(244,241,222,.12);color:#F4F1DE}
+#v3d .rp .tmp b{color:#F4F1DE}
+#v3d .rp .tmp b small{color:#9fb4cc}#v3d .rp .tmp span,#v3d .rp .now{color:#b8c3cf}
+#v3d .rp .orbs{border-color:rgba(244,241,222,.12)}
+#v3d .rp .cell .nm{color:#F4F1DE}#v3d .rp .cell .sv{color:#9fb4cc}#v3d .rp .cell .sv b{color:#F4F1DE}
+#v3d .rp .sens span{border-color:rgba(244,241,222,.18);color:#c9d2dc}
+#v3d .rp .sens span.hot{border-color:#C8553D;background:rgba(200,85,61,.28);color:#ffd9cf}
+#v3d .rp .sens span.mv{border-color:#D4C4A8;background:rgba(212,196,168,.18);color:#F4F1DE}
+#v3d .rp .simrow{border-top-color:rgba(212,196,168,.35)}#v3d .rp .simrow p{color:#D4C4A8}
+#v3d .rp .v3btn,#v3d .v3bot .v3btn{border-color:rgba(244,241,222,.22);background:rgba(244,241,222,.06);color:#F4F1DE}
+#v3d .rp .v3btn:hover,#v3d .v3bot .v3btn:hover{background:rgba(244,241,222,.16);border-color:rgba(244,241,222,.45)}
+#v3d .rp .v3btn.warn{background:rgba(200,85,61,.25);border-color:#C8553D;color:#ffd9cf}
+#v3d .v3bot .v3btn.sel{background:#778D7A;border-color:#778D7A;color:#0D1B2A}
+#v3d .v3bot .sep{background:rgba(244,241,222,.18)}
+#v3d .v3log div{color:#c9d2dc}#v3d .v3log time{color:#7f93a8}#v3d .v3log .fire,#v3d .v3log .security{color:#ffb4a2}
+@media(max-width:1000px){
+  .rp{top:auto;bottom:70px;width:min(300px,calc(50% - 18px));max-height:42vh}
+  .v3log,.v3hint{display:none}
+}
+@media(max-width:640px){
+  .v3top{padding:8px}.v3clock{display:none}.v3badges{display:none}
+  .rp{width:calc(100% - 24px);left:12px!important;right:auto!important;bottom:66px;max-height:34vh}
+  .rp:not(.focus){display:none}
+  .rp{bottom:78px}
+  .v3bot{flex-wrap:nowrap;overflow-x:auto;width:auto;left:12px;right:12px;justify-content:flex-start}
+  .v3bot>*{flex:0 0 auto}
+  .pin span{display:none}.pin{padding:3px}
+}
+</style>
+</head>
+<body>
+<div class="bgfx" aria-hidden="true"><i></i><i></i><b></b></div>
+<div class="wrap">
+  <header>
+    <h1>SmartCampus Control<small>Classroom &amp; Hall 1 · ESP32-S3 · AC, lighting, doors and fire safety</small></h1>
+    <div class="badges">
+      <span class="badge" id="bMode">Connecting…</span>
+      <span class="badge" id="bMq">MQTT</span>
+      <span class="badge" id="bDb">Database</span>
+      <button class="btn primary" id="btnStart">Start</button>
+      <button class="btn" id="btnStop">Stop</button>
+      <button class="btn" id="btnFire" title="Turn fire detection on/off">Fire system: ON</button>
+      <button class="btn danger" id="btnAllOff" title="Switch every load off and close both doors (manual)">All off</button>
+      <button class="btn btn3d" id="btn3d" title="Switch the whole page to the 3D model of the two rooms"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5Z"/><path d="m3 7 9 5 9-5M12 12v10"/></svg>3D view</button>
+    </div>
+  </header>
+
+  <section style="margin-top:0">
+    <div class="top">
+      <div class="leftcol">
+      <div class="stage" id="stage">
+        <canvas id="cv" aria-label="3D model of the two rooms"></canvas>
+        <div class="rlabels"><div class="rlabel" id="lab1">Classroom</div><div class="rlabel" id="lab2">Hall 1<small>Lecture hall</small></div></div>
+        <div class="clock"><b id="clk">--:--</b><span id="clkL">Press Start to run the scenario</span></div>
+        <div class="offline" id="offl" hidden>No board connected: sensors show no readings</div>
+      </div>
+      <div class="mhead"><h2>Manual control</h2><span class="hint" title="Door and lights stay manual until the next scenario step; TEC, fans and buzzer until reset. Start puts everything back on Auto. In Auto the TEC and fans run together and the TEC never runs with the fans off. Fire overrides everything: the buzzer sounds for as long as the flame is there.">Tap to switch · Start returns all to Auto · Fire overrides everything ⓘ</span></div>
+      <div class="manual" id="manual"></div>
+      </div>
+      <div class="rooms" id="rooms"></div>
+    </div>
+    <div class="panel tl" id="tl" style="margin-top:14px"></div>
+  </section>
+
+
+  <section>
+    <div class="lower">
+      <div class="panel chart">
+        <h2 style="margin-bottom:4px">Temperature <span class="hint">AC turns on above <span id="tOn">25</span>°C and off at <span id="tOff">24</span>°C</span></h2>
+        <div class="legend"><span><i style="background:#415A77"></i>Classroom</span><span><i style="background:#b39463"></i>Hall 1</span><span><i style="background:#778D7A;height:6px"></i>TEC running</span></div>
+        <div class="fig"><svg id="chart"></svg><div class="empty" id="chartEmpty">No temperature readings yet. They appear once the board is connected.</div></div>
+      </div>
+      <div class="panel">
+        <h2 style="padding:12px 14px 0">Event log</h2>
+        <div class="log" id="log"></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Lecture schedule <span class="hint">Back-to-back lectures per room after Start, checked at the end of every lecture</span></h2>
+    <div class="tools" id="tools"></div>
+  </section>
+
+  <section>
+    <div class="panel simbox" id="simbox"></div>
+  </section>
+</div>
+
+<div id="v3d" hidden aria-label="3D view of the classroom and Hall 1">
+  <canvas id="cv3"></canvas>
+  <div id="v3labels"></div>
+  <div class="v3fire" id="v3fire" hidden></div>
+  <div class="v3top glass">
+    <h2>SmartCampus <i>3D</i></h2>
+    <div class="v3clock"><b id="v3clk">--:--</b><span id="v3clkL">Press Start</span></div>
+    <div class="v3badges" id="v3badges"></div>
+    <div class="v3acts">
+      <button class="v3btn pri" data-cmd="start" id="v3start">Start</button>
+      <button class="v3btn" data-cmd="stop" id="v3stop">Stop</button>
+      <button class="v3btn" data-cmd="fire" id="v3firebtn">Fire system: ON</button>
+      <button class="v3btn warn" data-cmd="alloff">All off</button>
+      <button class="v3btn pri" data-cmd="exit" title="Back to the normal dashboard (Esc)">⟵ 2D dashboard</button>
+    </div>
+  </div>
+  <div class="v3banner" id="v3banner" hidden></div>
+  <div class="v3warn" id="v3warn" hidden>Fire system is OFF: flame sensors are ignored</div>
+  <div class="rp glass L focus" id="rp1"></div>
+  <div class="rp glass R" id="rp2"></div>
+  <div class="v3log glass" id="v3log"></div>
+  <div class="v3hint">Drag to turn the model<br>Tap a label in the model to switch it</div>
+  <div class="v3load" id="v3load"><div class="glass"><p id="v3loadT">Loading 3D model…</p><div class="bar3"><i id="v3bar"></i></div></div></div>
+</div>
+
+<script src="/static/three.min.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const PINS = {1:{tec:"CH2 · GPIO2",fan:"CH3 · GPIO42",light:"CH5 · GPIO40",door:"Servo · GPIO15",buzzer:"GPIO7",motion:"RCWL · GPIO6"},
+              2:{tec:"CH1 · GPIO1",fan:"CH4 · GPIO41",light:"CH6 · GPIO39",door:"Servo · GPIO47",buzzer:"GPIO21",motion:"RCWL · GPIO14"}};
+const DEV = [["tec","TEC"],["fan","Fans"],["light","Lights"],["door","Door"],["buzzer","Buzzer"]];
+const COLORS = {1:"#415A77",2:"#b39463"};
+let S = null, H = {}, busy = 0;
+
+async function api(path, method="GET", body){
+  const r = await fetch(path, {method, headers: body ? {"Content-Type":"application/json"} : {}, body: body ? JSON.stringify(body) : undefined});
+  if(!r.ok){ let m = r.statusText; try{ m = (await r.json()).detail || m }catch{} throw new Error(m) }
+  return r.json();
+}
+async function act(path, body, method="POST"){
+  busy++;
+  try{ S = await api(path, method, body); render(); }
+  catch(e){ flash(e.message) }
+  finally{ busy-- }
+}
+function flash(msg){
+  const d = document.createElement("div"); d.className = "ev fire";
+  d.innerHTML = `<time>now</time><span class="who">Error</span><span></span>`; d.lastChild.textContent = msg;
+  $("#log").prepend(d);
+}
+const mmss = s => { s = Math.max(0, Math.round(s)); return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0"); };
+const hasData = () => S && S.mode !== "offline";
+
+/* ---------------------------------------------------------- render */
+function render(){
+  if(!S) return;
+  const mode = $("#bMode");
+  mode.className = "badge " + (S.mode==="device"?"ok":S.mode==="sim"?"warn":"bad");
+  mode.textContent = S.mode==="device" ? `Board connected · ${S.device?.ip||""} · ${S.device?.rssi??""} dBm` : S.mode==="sim" ? "Simulation (virtual data)" : "No board connected";
+  const mq = $("#bMq"); mq.className = "badge " + (S.mqtt_ok?"ok":"bad"); mq.textContent = S.mqtt_ok ? "MQTT broker connected" : "MQTT broker offline"; mq.title = S.mqtt_host || "";
+  const fb = $("#btnFire"); fb.textContent = S.fire_enabled ? "Fire system: ON" : "Fire system: OFF"; fb.className = "btn " + (S.fire_enabled ? "" : "danger");
+  const db = $("#bDb"); db.className = "badge " + (S.db_ok?"ok":"bad"); db.textContent = S.db_ok ? "Database connected" : "Database offline";
+  $("#btnStart").textContent = S.running ? "Restart" : "Start";
+  $("#btnStop").disabled = !S.running;
+  $("#tOn").textContent = S.timing.temp_on; $("#tOff").textContent = S.timing.temp_off;
+  $("#offl").hidden = S.mode !== "offline";
+
+  const lead = S.rooms.find(r => r.elapsed != null);
+  if(lead){ $("#clk").textContent = mmss(lead.elapsed); $("#clkL").textContent = S.running ? "since Start" + (S.time_scale!==1?` (×${S.time_scale})`:"") : "Scenario finished"; }
+  else { $("#clk").textContent = "--:--"; $("#clkL").textContent = "Press Start to run the scenario"; }
+
+  $("#rooms").innerHTML = S.rooms.map(roomCard).join("");
+  $("#tl").innerHTML = S.rooms.map(timeline).join("");
+  renderManual();
+  renderTools();
+  renderSim();
+  $("#log").innerHTML = S.events.map(e => {
+    const who = e.ch ? (S.rooms.find(r=>r.ch===e.ch)?.name || e.ch) : "System";
+    return `<div class="ev ${esc(e.kind)}"><time>${new Date(e.ts*1000).toLocaleTimeString("en-GB")}</time><span class="who">${esc(who)}</span><span>${esc(e.msg)}</span></div>`;
+  }).join("") || `<p class="note">No events yet.</p>`;
+  scene.update(S);
+  view3d.update(S);
+}
+
+function roomCard(r){
+  const s = r.sensors, o = r.outputs, ov = r.overrides, live = hasData();
+  const chip = (k, on, label) => `<span class="chip ${k} ${on?"on":""} ${ov[k]!=null?"man":""}" title="${ov[k]!=null?"Manual":"Auto"}">${label}</span>`;
+  const ph = r.fire ? `<span class="phase fire">FIRE</span>`
+    : `<span class="phase ${r.phase}">${esc(r.phase_label)}${r.phase==="lecture"?` ${r.lecture_idx}/${r.schedule.length}`:""}</span>`;
+  const course = r.phase==="lecture" ? r.schedule[r.lecture_idx-1] : "";
+  const acTxt = o.tec&&o.fan ? "Cooling" : o.fan ? "Fans only" : o.tec ? "TEC only" : "AC off";
+  const tag = S.mode==="sim" ? `<span class="simtag">SIM</span>` : "";
+  return `<div class="panel room">
+    <div class="hd"><h3>${esc(r.name)}${tag}</h3>${ph}</div>
+    <div class="big"><div class="t ${s.temp==null?"na":""}">${s.temp==null?"--":s.temp.toFixed(1)}<small>°C</small></div>
+      <div class="meta">Humidity ${s.hum==null?"--":Math.round(s.hum)+"%"}<br>${acTxt}</div></div>
+    <div class="chips">
+      ${chip("tec",o.tec,"TEC "+(o.tec?"on":"off"))}${chip("fan",o.fan,"Fans "+(o.fan?"on":"off"))}
+      ${chip("light",o.light,"Lights "+(o.light?"on":"off"))}${chip("door",o.door,"Door "+(o.door?"open":"closed"))}
+      <span class="chip motion ${live&&s.motion?"on":""}">Motion: ${!live?"--":!r.motion_enabled?"ignored":r.motion_stuck?"stuck":s.motion?"yes":"no"}</span>
+      <span class="chip alert ${s.fire?"on":""}" title="Flame sensor analog reading (AO)">Flame: ${!live?"--":s.fire?"detected":"none"}${live&&s.flame_raw!=null?` · AO ${s.flame_raw}`:""}</span>
+      ${o.buzzer?`<span class="chip alert on">Buzzer on</span>`:""}
+      ${r.empty?`<span class="chip motion on">Energy saving: room empty</span>`:""}
+      ${r.intruder?`<span class="chip alert on">Security alert</span>`:""}
+    </div>
+    <div class="nxt">${course?`Now: ${esc(course)} · `:""}${r.next_in!=null?`Next step in ${mmss(r.next_in)}`:r.phase==="done"?"Room closed":"Waiting for Start"}</div>
+  </div>`;
+}
+
+function timeline(r){
+  const t = S.timing, n = r.schedule.length;
+  const segs = [["precool", t.open_after_ac, "Pre-cool"], ["opening", t.ac_lead - t.open_after_ac, "Doors open"]];
+  for(let i=0;i<n;i++) segs.push(["lecture"+(i%2?" alt":""), t.lecture, `Lecture ${i+1}`]);
+  segs.push(["closing", t.close_delay, "Close"]);
+  const total = segs.reduce((a,s)=>a+s[1],0);
+  let pos = null;
+  if(r.phase==="done") pos = 100; else if(r.elapsed!=null) pos = Math.min(100, r.elapsed/total*100);
+  return `<div class="tlrow"><span class="n">${esc(r.name)}</span><div class="bar">${segs.map(s=>`<div class="seg ${s[0]}" style="width:${s[1]/total*100}%" title="${s[2]} · ${s[1]} s">${s[2]}</div>`).join("")}${pos!=null?`<span class="cursor" style="left:calc(${pos}% - 1px)"></span>`:""}</div></div>`;
+}
+
+const ICON = {
+  tec:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2v20M4.5 6.5l15 11M19.5 6.5l-15 11"/><path d="M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5M3 10l3.4.9L5.5 14.3M21 10l-3.4.9.9 3.4"/></svg>`,
+  fan:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><circle cx="12" cy="12" r="1.8"/><path d="M12 10.2C11 6 12.5 3 15 3.2c2.3.2 2.4 3.6-3 7M13.6 12.9c4.1 1.3 6 4.1 4.8 6.3-1.1 2-4.2.5-4.9-5.6M10.4 12.9c-3.2 2.9-6.6 3.1-7.7.8-1-2.1 2-3.9 7.7-.8"/></svg>`,
+  light:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3Z"/></svg>`,
+  door:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 21V4.5L14 3v18H5ZM14 5h5v16M3 21h18"/><circle cx="11.5" cy="12.5" r=".9" fill="currentColor"/></svg>`,
+  buzzer:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16ZM10 21h4"/></svg>`,
+  motion:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="1.6" fill="currentColor"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>`
+};
+function renderManual(){
+  $("#manual").innerHTML = S.rooms.map(r => {
+    const cells = DEV.map(([k,label]) => {
+      const ov = r.overrides[k], on = r.outputs[k];
+      const st = k==="door" ? (on?"Open":"Closed") : (on?"On":"Off");
+      const locked = r.fire;
+      return `<div class="cell">
+        <button class="orb ${k} ${on?"on":""} ${locked?"locked":""}" data-tog="${r.ch}" data-d="${k}" data-to="${on?0:1}" aria-pressed="${on}" aria-label="${label}: ${st}" title="${locked?"Fire override active":"Tap to switch"} · ${PINS[r.ch][k]}">${ICON[k]}</button>
+        <span class="nm">${label}</span><span class="sv"><b>${st}</b></span>
+        ${ov!=null?`<button class="tag" data-rst="${r.ch}" data-d="${k}" title="Return to automatic control">Reset</button>`:`<span class="tag">Auto</span>`}
+      </div>`;
+    }).join("");
+    const mc = `<div class="cell">
+        <button class="orb motion ${r.motion_enabled?"on":""}" data-mot="${r.ch}" data-en="${r.motion_enabled?0:1}" aria-pressed="${r.motion_enabled}" aria-label="Motion sensor" title="Motion sensor rules on/off · ${PINS[r.ch].motion}">${ICON.motion}</button>
+        <span class="nm">Motion</span><span class="sv"><b>${r.motion_enabled?"In use":"Ignored"}</b></span>
+        <span class="tag">Sensor</span></div>`;
+    return `<div class="panel mroom">
+      <div class="hd"><h3>${esc(r.name)}</h3><div class="acts">
+        <button class="pill accent" data-preset="${r.ch}">TEC off · fans on</button>
+        <button class="pill" data-auto="${r.ch}">All Auto</button></div></div>
+      <div class="tiles">${cells}${mc}</div></div>`;
+  }).join("");
+}
+
+let toolsKey = "";
+function renderTools(){
+  const key = JSON.stringify(S.rooms.map(r=>r.schedule));
+  const host = $("#tools");
+  if(key===toolsKey || host.contains(document.activeElement) && document.activeElement.tagName==="INPUT") return;
+  toolsKey = key;
+  host.innerHTML = S.rooms.map(r => `<div class="panel tool">
+    <h3>${esc(r.name)}: ${r.schedule.length} lecture${r.schedule.length===1?"":"s"}</h3>
+    <ul class="sched" data-ch="${r.ch}">${r.schedule.map((c,i)=>`<li><b>${i+1}</b><input id="lec-${r.ch}-${i}" value="${esc(c)}" maxlength="100" aria-label="Lecture ${i+1} name"><button class="x" data-del="${i}" aria-label="Remove lecture">✕</button></li>`).join("") || `<li class="note">No lectures: the room closes right after pre-cooling and opening.</li>`}</ul>
+    <div class="row"><button class="btn" data-add="${r.ch}">Add lecture</button><button class="btn" data-save="${r.ch}">Save names</button></div>
+  </div>`).join("");
+}
+
+let simKey = "";
+function renderSim(){
+  const key = JSON.stringify([S.mode, S.sim_enabled, S.sim_motion, S.rooms.map(r=>r.fire)]);
+  if(key===simKey) return; simKey = key;
+  const dev = S.mode==="device", on = S.sim_enabled && !dev;
+  $("#simbox").innerHTML = `<div class="head">
+      <div><h2 style="margin:0">Simulation <span class="hint">Virtual board for rehearsing without hardware</span></h2>
+      <p class="note">Everything here is virtual. It never reads the real sensors and never switches the real buzzer, relays or doors. While it is on, readings are marked SIM.</p></div>
+      <button class="btn ${on?"":"primary"}" data-simon="${on?0:1}" ${dev?"disabled":""}>${dev?"Board connected: simulation unavailable":on?"Turn simulation off":"Turn simulation on"}</button>
+    </div>
+    ${on?`<div class="simgrid">${S.rooms.map(r=>`<div>
+      <h3 style="margin:0 0 8px;font-size:15px">${esc(r.name)}</h3>
+      <div class="row">
+        <button class="btn danger" data-fire="${r.ch}" data-on="${r.fire?0:1}">${r.fire?"Clear simulated fire":"Simulate fire"}</button>
+        <button class="btn" data-temp="${r.ch}" data-dv="3">+3 °C</button>
+        <button class="btn" data-temp="${r.ch}" data-dv="-3">−3 °C</button>
+      </div>
+      <div class="row" style="margin-top:8px"><span class="note" style="margin:0">Motion</span>
+        <div class="seg3">${[["n","Normal",null],["y","Someone inside",true],["e","Empty",false]].map(([v,l,val])=>`<button data-smot="${r.ch}" data-v="${v}" class="${S.sim_motion?.[r.ch]===val?"sel":""}">${l}</button>`).join("")}</div></div>
+    </div>`).join("")}</div>`:""}`;
+}
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if(!b) return;
+  if(b.id==="btnStart") return act("/api/scenario/start");
+  if(b.id==="btnStop") return act("/api/scenario/stop");
+  if(b.id==="btnAllOff") return act("/api/all-off");
+  if(b.id==="btnFire") return act("/api/fire-enabled", {enabled: !S.fire_enabled});
+  if(b.dataset.tog) return act(`/api/rooms/${b.dataset.tog}/override`, {device:b.dataset.d, value: b.dataset.to==="1"});
+  if(b.dataset.rst) return act(`/api/rooms/${b.dataset.rst}/override`, {device:b.dataset.d, value:null});
+  if(b.dataset.auto) return act(`/api/rooms/${b.dataset.auto}/auto`);
+  if(b.dataset.mot) return act(`/api/rooms/${b.dataset.mot}/motion-enabled`, {enabled: b.dataset.en==="1"});
+  if(b.dataset.preset) return (async () => {
+    await act(`/api/rooms/${b.dataset.preset}/override`, {device:"tec", value:false});
+    await act(`/api/rooms/${b.dataset.preset}/override`, {device:"fan", value:true});
+  })();
+  if(b.dataset.simon) return act("/api/sim/enable", {on: b.dataset.simon==="1"});
+  if(b.dataset.fire) return act(`/api/sim/${b.dataset.fire}/fire`, {on: b.dataset.on==="1"});
+  if(b.dataset.temp) return act(`/api/sim/${b.dataset.temp}/temp`, {delta: +b.dataset.dv});
+  if(b.dataset.smot) return act(`/api/sim/${b.dataset.smot}/motion`, {mode: {n:null, y:true, e:false}[b.dataset.v]});
+  const ul = b.closest(".tool")?.querySelector(".sched"); if(!ul) return;
+  const ch = ul.dataset.ch, vals = [...ul.querySelectorAll("input")].map(i=>i.value);
+  if(b.dataset.del!=null) vals.splice(+b.dataset.del, 1);
+  else if(b.dataset.add) vals.push(`Lecture ${vals.length+1}`);
+  else if(!b.dataset.save) return;
+  toolsKey = ""; b.blur();
+  act(`/api/rooms/${ch}/schedule`, {lectures: vals}, "PUT");
+});
+
+/* ---------------------------------------------------------- chart */
+const svg = $("#chart");
+function drawChart(){
+  const W = svg.clientWidth, Ht = svg.clientHeight; if(!W) return;
+  const m = {l:34, r:12, t:10, b:24}, iw = W-m.l-m.r, ih = Ht-m.t-m.b;
+  const now = Date.now()/1000, span = 300, x0 = now-span;
+  const temps = Object.values(H).flat().filter(p=>p[0]>=x0).map(p=>p[1]);
+  $("#chartEmpty").hidden = temps.length > 0;
+  if(!temps.length){ svg.innerHTML = ""; return; }
+  const lo = Math.floor(Math.min(19, ...temps)), hi = Math.ceil(Math.max(31, ...temps));
+  const X = t => m.l + (t-x0)/span*iw, Y = v => m.t + (hi-v)/(hi-lo)*ih;
+  let g = "";
+  for(let v=Math.ceil(lo/2)*2; v<=hi; v+=2) g += `<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#E5DDC8"/><text x="${m.l-6}" y="${Y(v)+4}" fill="#5f6b78" font-size="11" text-anchor="end">${v}</text>`;
+  if(S) [[S.timing.temp_on,"#C8553D","AC on"],[S.timing.temp_off,"#415A77","AC off"]].forEach(([v,c,l]) => {
+    g += `<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${c}" stroke-dasharray="5 5" opacity=".7"/><text x="${m.l+6}" y="${Y(v)-5}" fill="${c}" font-size="11">${l} ${v}°</text>`; });
+  const step = W < 520 ? 2 : 1;
+  for(let k=0;k<=5;k+=step){ const t = x0 + k*60; g += `<text x="${X(t)}" y="${Ht-6}" fill="#5f6b78" font-size="11" text-anchor="middle">${k===5?"now":"-"+(5-k)+" min"}</text>`; }
+  Object.entries(H).forEach(([ch, pts], idx) => {
+    pts = pts.filter(p=>p[0]>=x0); if(!pts.length) return;
+    const yb = Ht - m.b - 5 - idx*6;
+    pts.forEach((p,i) => { if(p[2] && pts[i+1]) g += `<rect x="${X(p[0])}" y="${yb}" width="${Math.max(1, X(pts[i+1][0])-X(p[0]))}" height="4" fill="#778D7A"/>`; });
+    g += `<path d="${pts.map((p,i)=>(i?"L":"M")+X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1)).join("")}" fill="none" stroke="${COLORS[ch]}" stroke-width="2.2" stroke-linejoin="round"/>`;
+    const last = pts[pts.length-1];
+    g += `<circle cx="${X(last[0])}" cy="${Y(last[1])}" r="3.5" fill="${COLORS[ch]}"/>`;
+  });
+  svg.innerHTML = g;
+}
+const chartRO = new ResizeObserver(drawChart); chartRO.observe(svg);
+
+/* ---------------------------------------------------------- 3D (fixed camera, no zoom) */
+const scene = (() => {
+  const cv = $("#cv"), stage = $("#stage");
+  if(!window.THREE){ stage.insertAdjacentHTML("beforeend", `<p class="note" style="position:absolute;top:45%;width:100%;text-align:center">three.min.js is missing from the static folder</p>`); return {update(){}}; }
+  const T = THREE;
+  const renderer = new T.WebGLRenderer({canvas: cv, antialias: true, alpha: true});
+  renderer.setClearColor(0x000000, 0);
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  const sc = new T.Scene();
+  const cam = new T.PerspectiveCamera(36, 1, 0.1, 200);
+  sc.add(new T.HemisphereLight(0xffffff, 0xD4C4A8, 0.75));
+  const sun = new T.DirectionalLight(0xffffff, 0.55); sun.position.set(-10, 22, 16); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, {left:-22, right:22, top:16, bottom:-16}); sc.add(sun);
+  const M = (c, o={}) => new T.MeshStandardMaterial(Object.assign({color:c, roughness:.85}, o));
+  const box = (w,h,d,mat,x,y,z,parent) => { const m = new T.Mesh(new T.BoxGeometry(w,h,d), mat); m.position.set(x,y,z); m.castShadow = m.receiveShadow = true; parent.add(m); return m; };
+  const ground = new T.Mesh(new T.PlaneGeometry(80, 60), new T.ShadowMaterial({opacity: .16}));
+  ground.rotation.x = -Math.PI/2; ground.position.y = -0.01; ground.receiveShadow = true; sc.add(ground);
+
+  const skin = [0xf2c7a5, 0xc68863, 0x8d5524, 0xe0ac69], shirt = [0x778D7A, 0x415A77, 0x9fb4cc, 0x1B263B, 0xb39463, 0x5b7c8f];
+  function person(parent, x, y, z, k){
+    const p = new T.Group(); p.position.set(x, y, z);
+    const body = new T.Mesh(new T.CylinderGeometry(.2, .26, .7, 12), M(shirt[k%6])); body.position.y = .4; body.castShadow = true; p.add(body);
+    const head = new T.Mesh(new T.SphereGeometry(.17, 16, 12), M(skin[k%4])); head.position.y = .95; head.castShadow = true; p.add(head);
+    p.visible = false; parent.add(p); return p;
+  }
+
+  const W = 10, D = 8, HH = 3.2, rooms = {};
+  const wallMat = M(0xD4C4A8, {roughness: .95}), floorMat = M(0xEDE6D2), trimMat = M(0xbfae8c);
+  [[1, -6.2], [2, 6.2]].forEach(([ch, ox]) => {
+    const g = new T.Group(); g.position.x = ox; sc.add(g);
+    box(W, .2, D, floorMat, 0, .1, 0, g);
+    box(W, HH, .2, wallMat, 0, HH/2+.2, -D/2, g);
+    box(.2, HH, D, wallMat, -W/2, HH/2+.2, 0, g);
+    box(.2, HH, D-1.5, wallMat, W/2, HH/2+.2, -.75, g);
+    box(.2, HH-2.0, 1.5, wallMat, W/2, 2.2+(HH-2.0)/2, D/2-.75, g);
+    box(W, .5, .2, trimMat, 0, .45, D/2, g);
+    // Small door (1.3 x 2.0) that swings outward, away from desks and tiers
+    const hinge = new T.Group(); hinge.position.set(W/2+.08, .2, D/2-1.45); g.add(hinge);
+    box(.1, 2.0, 1.3, M(0x415A77, {roughness:.55}), 0, 1.0, .65, hinge);
+    box(.16, .07, .24, M(0xF4F1DE, {metalness:.5, roughness:.3}), .1, 1.0, 1.1, hinge);
+    const bc = document.createElement("canvas"); bc.width = 512; bc.height = 256;
+    const btex = new T.CanvasTexture(bc);
+    const board = new T.Mesh(new T.PlaneGeometry(4.2, 2.1), new T.MeshBasicMaterial({map: btex})); board.position.set(-1, 1.95, -D/2+.12); g.add(board);
+    const students = [];
+    let fireAt = [-3.6, .2, 2.6];
+
+    if(ch === 1){
+      // Classroom: rows of desks and chairs
+      const deskMat = M(0x778D7A), legMat = M(0x56695a), seatMat = M(0x415A77);
+      let k = 0;
+      for(let r=0;r<3;r++) for(let c=0;c<4;c++){
+        const x = -3.4 + c*2.1, z = -1 + r*1.7;
+        box(1.5, .08, .7, deskMat, x, .85, z, g); box(.08, .75, .6, legMat, x-.65, .45, z, g); box(.08, .75, .6, legMat, x+.65, .45, z, g);
+        box(.6, .08, .5, seatMat, x, .5, z+.7, g);
+        students.push(person(g, x, .5, z+.7, k++));
+      }
+    } else {
+      // Hall 1: university lecture hall, stepped tiers rising away from the board
+      box(2.2, 1.0, .9, M(0x415A77), 1.6, .7, -2.7, g);                         // lecturer podium
+      const tierMat = M(0xcdbd9c), riserMat = M(0xb8a47d), benchMat = M(0x778D7A), deskMat = M(0x415A77);
+      const tiers = 5, x0 = -4.75, x1 = 3.4, tw = x1 - x0, step = .3, depth = 1.15, zStart = -1.6;
+      let k = 0;
+      for(let i=0;i<tiers;i++){
+        const h = .2 + step*(i+1), z = zStart + i*depth;
+        const zc = z + depth/2;
+        box(tw, h, Math.min(depth, D/2 - z), tierMat, x0 + tw/2, h/2, zc, g);   // tier block
+        box(tw, .04, .04, riserMat, x0 + tw/2, h, z, g);                          // nosing line
+        box(tw - .4, .07, .34, deskMat, x0 + tw/2, h + .72, z + .25, g);          // long desk
+        box(tw - .4, .62, .05, deskMat, x0 + tw/2, h + .36, z + .08, g);          // desk front panel
+        box(tw - .4, .08, .36, benchMat, x0 + tw/2, h + .42, z + .78, g);         // bench
+        for(let s=0;s<6;s++) students.push(person(g, x0 + .9 + s*1.32, h + .42, z + .8, k++));
+      }
+      // aisle steps by the door side
+      for(let i=0;i<tiers;i++){ const h = .2 + step*(i+1) - step/2; box(1.0, h, depth, M(0xe3d8bf), x1 + .55, h/2, zStart + i*depth + depth/2, g); }
+      fireAt = [-3.6, .2 + step*tiers + .05, zStart + (tiers-1)*depth + .4];
+    }
+
+    const ac = new T.Group(); ac.position.set(3.2, 2.85, -D/2+.45); g.add(ac);
+    box(2.4, .8, .5, M(0xffffff, {roughness:.5}), 0, 0, 0, ac);
+    const tecPlate = box(.9, .5, .06, M(0xd9dee6), -.5, 0, .27, ac);
+    const fans = [];
+    [.35, .85].forEach(fx => {
+      const f = new T.Group(); f.position.set(fx, 0, .27); ac.add(f);
+      f.add(new T.Mesh(new T.TorusGeometry(.2, .03, 8, 24), M(0x1B263B)));
+      for(let b=0;b<2;b++){ const bl = new T.Mesh(new T.BoxGeometry(.32, .07, .02), M(0x415A77)); bl.rotation.z = b*Math.PI/2; f.add(bl); }
+      fans.push(f);
+    });
+    const airMat = new T.MeshBasicMaterial({color:0x7f9cc4, transparent:true, opacity:0, depthWrite:false, side:T.DoubleSide});
+    const air = new T.Mesh(new T.ConeGeometry(1.4, 2.4, 24, 1, true), airMat); air.position.set(3.2, 1.45, -D/2+1.3); air.rotation.x = .35; g.add(air);
+    const ledMat = M(0xbfae8c);
+    box(W-.6, .08, .08, ledMat, 0, HH+.05, -D/2+.18, g);
+    box(.08, .08, D-.6, ledMat, -W/2+.18, HH+.05, 0, g);
+    const lamp = new T.PointLight(0xfff3d6, 0, 14, 1.8); lamp.position.set(0, HH+.6, 0); g.add(lamp);
+    box(.12, .45, .3, M(0xffffff), -W/2+.17, 2.3, -2.5, g);
+    const rcwl = box(.1, .25, .45, M(0x1B263B), -W/2+.17, 2.85, -1.3, g);
+    const flame = box(.1, .25, .35, M(0x1B263B), -W/2+.17, 2.85, -.2, g);
+    const buz = new T.Mesh(new T.CylinderGeometry(.22, .22, .12, 20), M(0x1B263B)); buz.rotation.z = Math.PI/2; buz.position.set(-W/2+.2, 2.85, .9); g.add(buz);
+    const fire = new T.Group(); fire.position.set(...fireAt); fire.visible = false; g.add(fire);
+    const flames = [];
+    for(let i=0;i<7;i++){
+      const f = new T.Mesh(new T.ConeGeometry(.25+.12*(i%3), .9+.5*(i%4), 10), new T.MeshBasicMaterial({color: i%2 ? 0xE07A5F : 0xf2b880, transparent:true, opacity:.92}));
+      f.position.set(Math.cos(i*1.7)*.5, .45, Math.sin(i*1.7)*.5); fire.add(f); flames.push(f);
+    }
+    const fireLight = new T.PointLight(0xE07A5F, 0, 10, 2); fireLight.position.set(fireAt[0], fireAt[1] + 1.4, fireAt[2]); g.add(fireLight);
+    const alarm = new T.PointLight(0xE07A5F, 0, 22, 2); alarm.position.set(0, HH+.5, 1); g.add(alarm);
+    const anchor = new T.Vector3(ox, HH + .9, -D/2);
+    rooms[ch] = {bc, btex, hinge, students, fans, tecPlate, airMat, ledMat, lamp, rcwl, flame, buz, fire, flames, fireLight, alarm, anchor, lab: $("#lab"+ch), doorAng:0, st:null, boardKey:""};
+  });
+
+  function drawBoard(R, r){
+    const course = r.phase==="lecture" ? (r.schedule[r.lecture_idx-1] || "") : "";
+    const key = r.phase + course + r.fire + r.lecture_idx;
+    if(key===R.boardKey) return; R.boardKey = key;
+    const g = R.bc.getContext("2d");
+    g.fillStyle = "#1B263B"; g.fillRect(0, 0, 512, 256); g.strokeStyle = "#778D7A"; g.lineWidth = 12; g.strokeRect(6, 6, 500, 244);
+    g.textAlign = "center"; g.fillStyle = r.fire ? "#f2b880" : "#F4F1DE";
+    g.font = "700 42px Inter, sans-serif";
+    g.fillText(r.fire ? "EVACUATE" : r.phase==="lecture" ? `Lecture ${r.lecture_idx}` : r.phase_label, 256, 110);
+    g.font = "500 30px Inter, sans-serif"; g.fillStyle = "#D4C4A8";
+    g.fillText(r.fire ? "Fire detected" : course, 256, 168);
+    R.btex.needsUpdate = true;
+  }
+
+  const target = new T.Vector3(0, .9, .6);
+  let SW = 1, SH = 1;
+  function resize(){
+    const w = stage.clientWidth, h = stage.clientHeight; if(!w || !h) return;
+    SW = w; SH = h;
+    renderer.setSize(w, h, false); cam.aspect = w/h; cam.updateProjectionMatrix();
+    const dist = Math.min(46, Math.max(20, 42/(w/h)));
+    cam.position.set(target.x, target.y + dist*0.6, target.z + dist*0.8); cam.lookAt(target);
+  }
+  const stageRO = new ResizeObserver(resize); stageRO.observe(stage);
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const v = new T.Vector3();
+
+  const clk = new T.Clock();
+  function frame(){
+    const dt = Math.min(.05, clk.getDelta()), t = clk.elapsedTime;
+    for(const ch in rooms){
+      const R = rooms[ch];
+      v.copy(R.anchor).project(cam);
+      R.lab.style.left = ((v.x + 1)/2*SW) + "px"; R.lab.style.top = ((1 - v.y)/2*SH) + "px";
+      const r = R.st; if(!r) continue;
+      const o = r.outputs, blink = (t*4|0) % 2;
+      R.doorAng += ((o.door ? Math.PI*.5 : 0) - R.doorAng) * Math.min(1, dt*(r.fire ? 8 : 2.5));
+      R.hinge.rotation.y = R.doorAng;
+      if(o.fan && !still) R.fans.forEach(f => f.rotation.z += dt*18);
+      R.airMat.opacity = o.tec && o.fan ? .22 + .06*Math.sin(t*3) : o.fan ? .08 : 0;
+      R.tecPlate.material.color.setHex(o.tec ? 0x7f9cc4 : 0xd9dee6);
+      R.ledMat.emissive.setHex(o.light ? 0xffe9b8 : 0); R.ledMat.color.setHex(o.light ? 0xfff6dc : 0xbfae8c);
+      R.lamp.intensity += ((o.light ? 1.1 : 0) - R.lamp.intensity) * Math.min(1, dt*4);
+      R.rcwl.material.emissive.setHex(r.sensors.motion ? 0x778D7A : 0);
+      R.flame.material.emissive.setHex(r.sensors.fire ? 0xE07A5F : 0);
+      R.buz.material.emissive.setHex(o.buzzer && blink ? 0xE07A5F : 0);
+      R.fire.visible = r.fire;
+      if(r.fire){ R.flames.forEach((f,i) => { f.scale.y = .8 + .4*Math.abs(Math.sin(t*9+i)); }); R.fireLight.intensity = 2.2 + Math.sin(t*20)*.8; }
+      else R.fireLight.intensity = 0;
+      R.alarm.intensity = o.buzzer && blink ? 1.4 : 0;
+      R.students.forEach((p,i) => {
+        const show = !r.fire && ((r.phase === "lecture" && !r.empty) || (r.phase === "opening" && i%3 === 0) || (r.intruder && i === 3));
+        p.visible = show;
+        if(show && r.sensors.motion && !still) p.rotation.y = Math.sin(t*1.5+i)*.3;
+      });
+    }
+    if(!document.body.classList.contains("is3d")) renderer.render(sc, cam);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  return { update(S){ S.rooms.forEach(r => { const R = rooms[r.ch]; if(R){ R.st = r; drawBoard(R, r); } }); } };
+})();
+
+/* ---------------------------------------------------------- full-page 3D mode (your SolidWorks model) */
+const view3d = (() => {
+  const host = $("#v3d"), cv = $("#cv3"), labels = $("#v3labels");
+  const MODEL_URL = "/static/campus_model.glb";
+  const K = 20;                                   // model is in metres (≈0.6 m wide): scale it up
+  const CENTER = [0.025, -0.076, -0.045];         // floor centre of the two rooms in model coordinates
+  const ZDIV = -0.044;                            // dividing wall: z < ZDIV is the Classroom, z > ZDIV is Hall 1
+  const ROOM = {
+    1: {z0:-0.343, z1:-0.049, cz:-0.196, door:{z:-0.1062, dir:-1}, fire:[0.17, -0.0745, -0.29]},
+    2: {z0:-0.039, z1: 0.253, cz: 0.107, door:{z: 0.0161, dir: 1}, fire:[0.17, -0.0745,  0.02]}
+  };
+  const X0 = -0.175, X1 = 0.245, FLOOR = -0.0745, SHOW_ALL = /students=all/.test(location.search);
+  let open = false, started = false, raf = 0, ready = false, failed = false;
+  let T, renderer, sc, cam, mg, R = {}, xray = false, heat = false, spin = true, focusCh = 1;
+  let under = null, xrayMats = [], lastPanels = {}, lastLog = "", lastBadges = "";
+
+  /* ---------- tiny GLB reader (positions, normals, indices, base colours) */
+  async function loadGLB(url, onProgress){
+    const res = await fetch(url);
+    if(!res.ok) throw new Error(res.status === 404 ? "campus_model.glb is not in the backend/static folder" : "Model download failed (" + res.status + ")");
+    const total = +res.headers.get("content-length") || 0, reader = res.body.getReader(), parts = [];
+    let got = 0;
+    for(;;){ const {done, value} = await reader.read(); if(done) break; parts.push(value); got += value.length; if(total) onProgress(got/total); }
+    const all = new Uint8Array(got); let o = 0; parts.forEach(p => { all.set(p, o); o += p.length; });
+    const buf = all.buffer, dv = new DataView(buf);
+    if(dv.getUint32(0, true) !== 0x46546C67) throw new Error("campus_model.glb is not a GLB file");
+    const jl = dv.getUint32(12, true);
+    const j = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl)));
+    const bin = 20 + jl + 8;
+    const TYPES = {5126: Float32Array, 5125: Uint32Array, 5123: Uint16Array, 5121: Uint8Array};
+    const N = {SCALAR:1, VEC2:2, VEC3:3, VEC4:4};
+    const acc = i => { const a = j.accessors[i], bv = j.bufferViews[a.bufferView], C = TYPES[a.componentType];
+      const start = bin + (bv.byteOffset||0) + (a.byteOffset||0), n = N[a.type]*a.count;
+      return new C(buf.slice(start, start + n*C.BYTES_PER_ELEMENT)); };
+    return {j, acc};
+  }
+
+  const lin = hex => new T.Color(hex);
+  function geo(pos, nor, idx){
+    const g = new T.BufferGeometry();
+    g.setAttribute("position", new T.BufferAttribute(pos, 3));
+    g.setAttribute("normal", new T.BufferAttribute(nor, 3));
+    g.setIndex(new T.BufferAttribute(idx, 1));
+    g.computeBoundingBox(); g.computeBoundingSphere();
+    return g;
+  }
+  function pick(pos, idx, keep){                   // keep only the triangles whose centre passes keep(x,y,z)
+    const out = [];
+    for(let t=0; t<idx.length; t+=3){
+      const a = idx[t]*3, b = idx[t+1]*3, c = idx[t+2]*3;
+      if(keep((pos[a]+pos[b]+pos[c])/3, (pos[a+1]+pos[b+1]+pos[c+1])/3, (pos[a+2]+pos[b+2]+pos[c+2])/3)) out.push(idx[t], idx[t+1], idx[t+2]);
+    }
+    return new Uint32Array(out);
+  }
+
+  /* ---------- scene */
+  function setup(){
+    T = THREE;
+    renderer = new T.WebGLRenderer({canvas: cv, antialias: true, alpha: true});
+    renderer.setClearColor(0x000000, 0);
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+    sc = new T.Scene();
+    cam = new T.PerspectiveCamera(38, 1, 0.1, 400);
+    sc.add(new T.HemisphereLight(0xeef3ff, 0x3a3226, 0.6));
+    const sun = new T.DirectionalLight(0xfff4e0, 0.8); sun.position.set(14, 26, 10); sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, {left:-12, right:12, top:12, bottom:-12, near:1, far:80}); sun.shadow.bias = -0.0004;
+    sc.add(sun);
+    const rim = new T.DirectionalLight(0x9fb4cc, 0.45); rim.position.set(-16, 10, -14); sc.add(rim);
+    // soft glowing floor disc under the model
+    const gc = document.createElement("canvas"); gc.width = gc.height = 256;
+    const gx = gc.getContext("2d"), gr = gx.createRadialGradient(128,128,0,128,128,128);
+    gr.addColorStop(0, "rgba(212,196,168,.55)"); gr.addColorStop(1, "rgba(212,196,168,0)");
+    gx.fillStyle = gr; gx.fillRect(0,0,256,256);
+    const disc = new T.Mesh(new T.PlaneGeometry(34, 34), new T.MeshBasicMaterial({map: new T.CanvasTexture(gc), transparent:true, depthWrite:false}));
+    disc.rotation.x = -Math.PI/2; disc.position.y = (-0.0785 - CENTER[1])*K; sc.add(disc);
+    const shadowFloor = new T.Mesh(new T.PlaneGeometry(40, 40), new T.ShadowMaterial({opacity:.22}));
+    shadowFloor.rotation.x = -Math.PI/2; shadowFloor.position.y = disc.position.y + 0.01; shadowFloor.receiveShadow = true; sc.add(shadowFloor);
+    mg = new T.Group(); mg.scale.setScalar(K); mg.position.set(-CENTER[0]*K, -CENTER[1]*K, -CENTER[2]*K); sc.add(mg);
+  }
+
+  function dot(){                                  // soft round sprite texture for air particles
+    const c = document.createElement("canvas"); c.width = c.height = 64;
+    const g = c.getContext("2d"), r = g.createRadialGradient(32,32,0,32,32,32);
+    r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(.4, "rgba(255,255,255,.55)"); r.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = r; g.fillRect(0,0,64,64); return new T.CanvasTexture(c);
+  }
+
+  function buildModel({j, acc}){
+    const inRoom = {1: z => z < ZDIV, 2: z => z >= ZDIV};
+    const SPLIT = {79:"led", 72:"led", 36:"grille", 16:"fanbox"};   // one mesh holds both rooms: split it
+    const XRAY = [40, 53, 71];
+    const UNDER = -0.0775;
+    under = new T.Group(); under.visible = false; mg.add(under);                                             // base, walls, floor: see-through in X-ray
+    [1,2].forEach(ch => R[ch] = {led:[], grille:[], fanbox:[]});
+    j.nodes.forEach((nd, ni) => {
+      if(nd.mesh == null) return;
+      j.meshes[nd.mesh].primitives.forEach(p => {
+        const pos = acc(p.attributes.POSITION), nor = acc(p.attributes.NORMAL);
+        let idx = p.indices != null ? acc(p.indices) : Uint32Array.from({length: pos.length/3}, (_, i) => i);
+        const m = j.materials[p.material] || {}, pb = m.pbrMetallicRoughness || {}, c = pb.baseColorFactor || [.8,.8,.8,1];
+        const blend = m.alphaMode === "BLEND";
+        const mat = () => new T.MeshStandardMaterial({color: new T.Color(c[0], c[1], c[2]), metalness: pb.metallicFactor ?? .1, roughness: pb.roughnessFactor ?? .6,
+          transparent: blend, opacity: blend ? Math.max(.18, c[3]) : 1, depthWrite: !blend, side: T.DoubleSide});
+        if(ni === 26) idx = pick(pos, idx, (x, y) => y < -0.07);              // drop the two fixed door leaves: we draw moving ones
+        const key = SPLIT[ni];
+        if(key){
+          [1,2].forEach(ch => {
+            const sub = pick(pos, idx, (x, y, z) => inRoom[ch](z)); if(!sub.length) return;
+            const me = new T.Mesh(geo(pos, nor, sub), mat()); me.castShadow = me.receiveShadow = true; mg.add(me); R[ch][key].push(me);
+            const bb = new T.Box3(), v3 = new T.Vector3();             // bounds of this room's part only
+            for(let q=0; q<sub.length; q++){ const a = sub[q]*3; bb.expandByPoint(v3.set(pos[a], pos[a+1], pos[a+2])); }
+            me.userData.box = bb;
+          });
+          return;
+        }
+        // the base/platform and everything inside it (below the room floor) only shows in X-ray
+        const upper = ni === 26 ? null : pick(pos, idx, (x, y) => y >= UNDER), lower = ni === 26 ? idx : pick(pos, idx, (x, y) => y < UNDER);
+        [[upper, mg], [lower, under]].forEach(([ix, parent]) => {
+          if(!ix || !ix.length) return;
+          const me = new T.Mesh(geo(pos, nor, ix), mat());
+          me.castShadow = !blend && parent === mg; me.receiveShadow = true; parent.add(me);
+          if(XRAY.includes(ni) || parent === under) xrayMats.push(me.material);
+        });
+      });
+    });
+    buildEffects();
+  }
+
+  function buildEffects(){
+    const tex = dot();
+    [1,2].forEach(ch => {
+      const r = ROOM[ch], o = R[ch], w = X1 - X0, d = r.z1 - r.z0;
+      const box = new T.Box3(); o.grille.forEach(m => box.union(m.userData.box));
+      const gc = box.isEmpty() ? new T.Vector3(-0.18, 0.098, r.cz) : box.getCenter(new T.Vector3());
+      const lb = new T.Box3(); o.led.forEach(m => lb.union(m.userData.box));
+      const lc = lb.isEmpty() ? new T.Vector3(-0.17, 0.146, r.cz) : lb.getCenter(new T.Vector3());
+      o.ledMats = o.led.map(m => m.material); o.ledBase = o.ledMats.map(m => m.color.clone());
+      o.grilleMats = o.grille.map(m => m.material); o.grilleBase = o.grilleMats.map(m => m.color.clone());
+      // light: warm point light + glow on the floor
+      o.lamp = new T.PointLight(0xffe2b0, 0, 12, 1.5); o.lamp.position.set((X0+X1)/2, 0.16, r.cz); mg.add(o.lamp);
+      o.glow = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshBasicMaterial({color: lin(0xffd98f), transparent:true, opacity:0, blending:T.AdditiveBlending, depthWrite:false}));
+      o.glow.rotation.x = -Math.PI/2; o.glow.position.set((X0+X1)/2, FLOOR + .0008, r.cz); mg.add(o.glow);
+      // lights off = the room sits in shade: a dark veil over the whole room volume (front faces only)
+      o.dim = new T.Mesh(new T.BoxGeometry(w, .225, d), new T.MeshBasicMaterial({color: 0x0a1320, transparent:true, opacity:.55, depthWrite:false, side:T.FrontSide}));
+      o.dim.position.set((X0+X1)/2, FLOOR + .1125, (r.z0+r.z1)/2); o.dim.renderOrder = 5; mg.add(o.dim);
+      o.heat = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshBasicMaterial({color: 0xffffff, transparent:true, opacity:0, depthWrite:false}));
+      o.heat.rotation.x = -Math.PI/2; o.heat.position.set((X0+X1)/2, FLOOR + .0012, r.cz); mg.add(o.heat);
+      // door leaf on a hinge (servo)
+      o.hinge = new T.Group(); o.hinge.position.set(-0.1875, -0.0745, r.door.z); mg.add(o.hinge);
+      const leaf = new T.Mesh(new T.BoxGeometry(.004, .136, .058), new T.MeshStandardMaterial({color: lin(0x2b3a4f), roughness:.5, metalness:.2}));
+      leaf.position.set(0, .068, r.door.dir*.03); leaf.castShadow = true; o.hinge.add(leaf);
+      const knob = new T.Mesh(new T.BoxGeometry(.008, .004, .01), new T.MeshStandardMaterial({color: lin(0xD4C4A8), metalness:.6, roughness:.3}));
+      knob.position.set(.004, .066, r.door.dir*.05); o.hinge.add(knob);
+      o.doorAng = 0; o.doorPos = new T.Vector3(-0.17, 0.02, r.door.z + r.door.dir*.03);
+      // outside fan rotor on the AC box
+      o.rotor = new T.Group(); o.rotor.position.set(-0.2185, gc.y, gc.z); mg.add(o.rotor);
+      const bladeMat = new T.MeshStandardMaterial({color: lin(0x9fb4cc), metalness:.3, roughness:.4, side:T.DoubleSide});
+      for(let b=0; b<4; b++){ const bl = new T.Mesh(new T.BoxGeometry(.001, .014, .005), bladeMat); bl.position.set(0, Math.cos(b*Math.PI/2)*.008, Math.sin(b*Math.PI/2)*.008); bl.rotation.x = b*Math.PI/2 + .5; o.rotor.add(bl); }
+      o.rotor.add(new T.Mesh(new T.CylinderGeometry(.004, .004, .002, 16).rotateZ(Math.PI/2), new T.MeshStandardMaterial({color: lin(0x1B263B)})));
+      // conditioned air coming out of the grille
+      const NP = 70, pp = new Float32Array(NP*3); o.air = {n: NP, life: new Float32Array(NP), seed: new Float32Array(NP), src: gc.clone()};
+      for(let i=0;i<NP;i++){ o.air.life[i] = Math.random(); o.air.seed[i] = Math.random(); }
+      const ag = new T.BufferGeometry(); ag.setAttribute("position", new T.BufferAttribute(pp, 3));
+      o.airMat = new T.PointsMaterial({map: tex, size: .5, transparent:true, opacity:0, depthWrite:false, blending:T.AdditiveBlending, color: lin(0x8fc3ff)});
+      o.airPts = new T.Points(ag, o.airMat); o.airPts.frustumCulled = false; mg.add(o.airPts);
+      o.acPos = new T.Vector3(gc.x + .012, gc.y + .03, gc.z);
+      o.ledPos = new T.Vector3(lc.x + .012, lc.y + .02, lc.z + (ch===1 ? .07 : -.07));
+      o.labelPos = new T.Vector3((X0+X1)/2 + .06, 0.215, r.cz);
+      o.center = new T.Vector3((X0+X1)/2, FLOOR, r.cz);
+      // motion: expanding ring on the floor
+      o.ring = new T.Mesh(new T.RingGeometry(.03, .036, 48), new T.MeshBasicMaterial({color: lin(0xD4C4A8), transparent:true, opacity:0, depthWrite:false, side:T.DoubleSide}));
+      o.ring.rotation.x = -Math.PI/2; o.ring.position.set((X0+X1)/2 + .03, FLOOR + .002, r.cz); mg.add(o.ring);
+      // fire
+      o.fire = new T.Group(); o.fire.position.set(...r.fire); o.fire.visible = false; mg.add(o.fire);
+      o.flames = [];
+      for(let i=0;i<9;i++){
+        const f = new T.Mesh(new T.ConeGeometry(.006 + .003*(i%3), .022 + .012*(i%4), 10), new T.MeshBasicMaterial({color: lin(i%3===0 ? 0xffd27a : i%2 ? 0xE07A5F : 0xf29a50), transparent:true, opacity:.9, blending:T.AdditiveBlending, depthWrite:false}));
+        f.position.set(Math.cos(i*1.9)*.012, .012, Math.sin(i*1.9)*.012); o.fire.add(f); o.flames.push(f);
+      }
+      o.fireLight = new T.PointLight(0xff7a45, 0, 7, 2); o.fireLight.position.set(r.fire[0], r.fire[1] + .05, r.fire[2]); mg.add(o.fireLight);
+      // buzzer beacon on the column above the door
+      o.beacon = new T.Mesh(new T.SphereGeometry(.006, 16, 12), new T.MeshBasicMaterial({color: lin(0x5a2a22)}));
+      o.beacon.position.set(-0.16, 0.165, r.door.z + r.door.dir*.012); mg.add(o.beacon);
+      o.alarm = new T.PointLight(0xff4a2a, 0, 10, 2); o.alarm.position.set(-0.12, 0.18, r.cz); mg.add(o.alarm);
+      // HTML labels in the model
+      // students sitting at the desks / on the hall tiers (same rules as the 2D view)
+      o.students = [];
+      const skin = [0xf2c7a5, 0xc68863, 0x8d5524, 0xe0ac69], shirt = [0x778D7A, 0x415A77, 0x9fb4cc, 0x1B263B, 0xb39463, 0x5b7c8f, 0xC8553D, 0xD4C4A8];
+      const seats = ch === 1
+        ? [-0.239, -0.177, -0.301].flatMap(z => [-0.083, -0.059, -0.015, 0.009, 0.073, 0.097, 0.141, 0.165].map(x => [x, -0.061, z, 1]))
+        : [[-0.035, 0.150], [-0.005, 0.199], [0.025, 0.247]].flatMap(([y, z]) => [-0.09, -0.055, -0.02, 0.015, 0.05, 0.085, 0.12, 0.155, 0.19, 0.22].map(x => [x, y, z, -1]));
+      seats.forEach(([x, y, z, face], i) => {
+        const p = new T.Group(); p.position.set(x, y, z); p.rotation.y = face > 0 ? 0 : Math.PI;
+        const body = new T.Mesh(new T.CylinderGeometry(.0042, .0056, .02, 10), new T.MeshStandardMaterial({color: lin(shirt[(i*5+ch)%8]), roughness:.8}));
+        body.position.y = .01; body.castShadow = true; p.add(body);
+        const head = new T.Mesh(new T.SphereGeometry(.0042, 14, 10), new T.MeshStandardMaterial({color: lin(skin[(i*3+ch)%4]), roughness:.7}));
+        head.position.y = .0245; head.castShadow = true; p.add(head);
+        const hair = new T.Mesh(new T.SphereGeometry(.0044, 14, 8, 0, Math.PI*2, 0, Math.PI*.55), new T.MeshStandardMaterial({color: lin(i%5===0 ? 0x6b4a2b : 0x1b1714), roughness:.9}));
+        hair.position.y = .0255; hair.rotation.x = -.35; p.add(hair);
+        p.visible = SHOW_ALL; mg.add(p); o.students.push(p);
+      });
+      o.lab = el(`<button class="rl3" data-focus="${ch}"><b></b><small></small></button>`);
+      o.pins = {
+        ac:   el(`<button class="pin ac" data-pin="${ch}:ac"><i>${ICON.tec}</i><span><b>AC</b><em></em></span></button>`),
+        light:el(`<button class="pin light" data-pin="${ch}:light"><i>${ICON.light}</i><span><b>Lights</b><em></em></span></button>`),
+        door: el(`<button class="pin door" data-pin="${ch}:door"><i>${ICON.door}</i><span><b>Door</b><em></em></span></button>`)
+      };
+    });
+  }
+  function el(html){ const t = document.createElement("template"); t.innerHTML = html.trim(); const n = t.content.firstChild; labels.appendChild(n); return n; }
+
+  /* ---------- camera: drag to orbit, wheel / pinch to zoom, right-drag to pan */
+  // fixed framing: no zoom, no pan. The model always fits the free space between the panels and bars;
+  // the buttons only turn it, and dragging turns it left/right (and tilts a little).
+  const VIEWS = {
+    overview: {th: 1.5708, ph: .62},
+    1:        {th: 2.2,    ph: .62},
+    2:        {th: 0.94,   ph: .62},
+    top:      {th: 1.5708, ph: 1.32},
+    outside:  {th: -1.5708, ph: .42}
+  };
+  const TARGET = [0, 1.9, 0], RADIUS = 6.1;
+  const C = {th: 2.4, ph: .8, d: 30, t: null}, G = {th: 1.5708, ph: .62, d: 30, t: null};
+  let idle = 0;
+  function go(name){
+    const v = VIEWS[name]; G.th = v.th; G.ph = v.ph;
+    // take the short way round
+    while(G.th - C.th > Math.PI) G.th -= 2*Math.PI; while(C.th - G.th > Math.PI) G.th += 2*Math.PI;
+    host.querySelectorAll("[data-view]").forEach(b => b.classList.toggle("sel", b.dataset.view === String(name)));
+    if(name === 1 || name === 2 || name === "1" || name === "2") setFocus(+name);
+  }
+  function controls(){
+    let drag = null;
+    cv.addEventListener("contextmenu", e => e.preventDefault());
+    cv.addEventListener("pointerdown", e => { if(drag) return; cv.setPointerCapture(e.pointerId); drag = {id:e.pointerId, x:e.clientX, y:e.clientY}; cv.classList.add("drag"); idle = 0; });
+    const up = e => { if(drag && e.pointerId === drag.id){ drag = null; cv.classList.remove("drag"); } };
+    cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+    cv.addEventListener("pointermove", e => {
+      if(!drag || e.pointerId !== drag.id) return; idle = 0;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
+      G.th -= dx * .006; G.ph = Math.min(1.32, Math.max(.3, G.ph + dy * .004));
+      host.querySelectorAll("[data-view]").forEach(b => b.classList.remove("sel"));
+    });
+  }
+  // distance that fits the whole model into the free area of the screen, and shift it to that area's centre
+  function fit(){
+    const rect = s => { const n = host.querySelector(s); return n && n.offsetParent ? n.getBoundingClientRect() : null; };
+    const hr = host.getBoundingClientRect(), top = rect(".v3top"), bot = rect(".v3bot");
+    let L = 12, Rr = 12, Tp = (top ? top.bottom - hr.top : 70) + 14, Bt = (bot ? hr.bottom - bot.top + 6 : 24);
+    if(W > 1000){ const l = rect("#rp1.L") || rect("#rp2.L"), r = rect("#rp1.R") || rect("#rp2.R");
+      if(l) L = l.right - hr.left + 6; if(r) Rr = hr.right - r.left + 6; }
+    else { const p = rect(".rp.focus") || rect(".rp"); if(p) Bt = Math.max(Bt, hr.bottom - p.top + 8); }
+    const aw = Math.max(120, W - L - Rr), ah = Math.max(120, H - Tp - Bt);
+    const tv = Math.tan(cam.fov*Math.PI/360), tH = tv*cam.aspect;
+    G.d = RADIUS / Math.min(tv*ah/H, tH*aw/W);
+    const cx = (L + (W - Rr))/2 - W/2, cy = (Tp + (H - Bt))/2 - H/2;
+    cam.setViewOffset(W, H, -cx, -cy, W, H);
+  }
+
+  /* ---------- live state -> model */
+  function setFocus(ch){ focusCh = ch; $("#rp1").classList.toggle("focus", ch===1); $("#rp2").classList.toggle("focus", ch===2); }
+  const tempColor = t => {                       // 22 °C blue -> 25 sand -> 29 terracotta
+    const stops = [[22, 0x5b8bd6], [24.5, 0x9fb4cc], [26, 0xD4C4A8], [28, 0xe0905f], [30, 0xC8553D]];
+    if(t <= stops[0][0]) return lin(stops[0][1]);
+    for(let i=1;i<stops.length;i++) if(t <= stops[i][0]){ const [a, ca] = stops[i-1], [b, cb] = stops[i]; return lin(ca).lerp(lin(cb), (t-a)/(b-a)); }
+    return lin(stops[stops.length-1][1]);
+  };
+
+  function panel(r){
+    const s = r.sensors, o = r.outputs, live = S.mode !== "offline";
+    const ph = r.fire ? `<span class="ph fire">FIRE</span>` : `<span class="ph ${r.phase}">${esc(r.phase_label)}${r.phase==="lecture"?` ${r.lecture_idx}/${r.schedule.length}`:""}</span>`;
+    const course = r.phase==="lecture" ? r.schedule[r.lecture_idx-1] : "";
+    const acTxt = o.tec&&o.fan ? "Cooling" : o.fan ? "Fans only" : o.tec ? "TEC only" : "AC off";
+    const cells = DEV.map(([k, label]) => {
+      const on = r.outputs[k], ov = r.overrides[k], st = k==="door" ? (on?"Open":"Closed") : (on?"On":"Off");
+      return `<div class="cell"><button class="orb ${k} ${on?"on":""} ${r.fire?"locked":""}" data-tog="${r.ch}" data-d="${k}" data-to="${on?0:1}" aria-pressed="${on}" aria-label="${label}: ${st}" title="${ov!=null?"Manual":"Auto"} · tap to switch">${ICON[k]}</button>
+        <span class="nm">${label}</span><span class="sv"><b>${st}</b>${ov!=null?" · man":""}</span></div>`;
+    }).join("") + `<div class="cell"><button class="orb motion ${r.motion_enabled?"on":""}" data-mot="${r.ch}" data-en="${r.motion_enabled?0:1}" aria-pressed="${r.motion_enabled}" aria-label="Motion sensor">${ICON.motion}</button>
+        <span class="nm">Motion</span><span class="sv"><b>${r.motion_enabled?"In use":"Ignored"}</b></span></div>`;
+    const sim = S.mode==="sim" && S.sim_enabled ? `<div class="simrow"><p>SIMULATION</p><div class="acts" style="margin:0">
+        <button class="v3btn warn" data-fire="${r.ch}" data-on="${r.fire?0:1}">${r.fire?"Clear fire":"Simulate fire"}</button>
+        <button class="v3btn" data-temp="${r.ch}" data-dv="3">+3 °C</button><button class="v3btn" data-temp="${r.ch}" data-dv="-3">−3 °C</button>
+        <button class="v3btn" data-smot="${r.ch}" data-v="${S.sim_motion?.[r.ch]===true?"e":"y"}">${S.sim_motion?.[r.ch]===true?"Make it empty":"Someone inside"}</button></div></div>` : "";
+    return `<div class="hd"><h3><span class="dot" style="background:${COLORS[r.ch]}"></span>${esc(r.name)}${S.mode==="sim"?`<span class="simtag">SIM</span>`:""}</h3>${ph}</div>
+      <div class="tmp"><b>${s.temp==null?"--":s.temp.toFixed(1)}<small>°C</small></b><span>Humidity ${s.hum==null?"--":Math.round(s.hum)+"%"}<br>${acTxt}</span></div>
+      <div class="now">${course?`Now: ${esc(course)} · `:""}${r.next_in!=null?`Next step in ${mmss(r.next_in)}`:r.phase==="done"?"Room closed":"Waiting for Start"}</div>
+      <div class="orbs">${cells}</div>
+      <div class="sens"><span class="${live&&s.motion?"mv":""}">Motion: ${!live?"--":!r.motion_enabled?"ignored":r.motion_stuck?"stuck":s.motion?"yes":"no"}</span>
+        <span class="${s.fire?"hot":""}">Flame: ${!live?"--":s.fire?"detected":"none"}</span>
+        ${r.empty?`<span class="mv">Energy saving: empty</span>`:""}${r.intruder?`<span class="hot">Security alert</span>`:""}</div>
+      <div class="acts"><button class="v3btn" data-preset="${r.ch}">TEC off · fans on</button><button class="v3btn" data-auto="${r.ch}">All Auto</button></div>${sim}`;
+  }
+
+  function updateHud(){
+    if(!S) return;
+    const lead = S.rooms.find(r => r.elapsed != null);
+    $("#v3clk").textContent = lead ? mmss(lead.elapsed) : "--:--";
+    $("#v3clkL").textContent = lead ? (S.running ? "since Start" + (S.time_scale!==1?` (×${S.time_scale})`:"") : "Scenario finished") : "Press Start";
+    const badges = `<span class="v3b ${S.mode==="device"?"ok":S.mode==="sim"?"warn":"bad"}">${S.mode==="device"?"Board connected":S.mode==="sim"?"Simulation":"No board"}</span>
+      <span class="v3b ${S.mqtt_ok?"ok":"bad"}">MQTT</span><span class="v3b ${S.db_ok?"ok":"bad"}">Database</span>`;
+    if(badges !== lastBadges){ $("#v3badges").innerHTML = badges; lastBadges = badges; }
+    $("#v3start").textContent = S.running ? "Restart" : "Start";
+    $("#v3stop").disabled = !S.running;
+    const fb = $("#v3firebtn"); fb.textContent = S.fire_enabled ? "Fire system: ON" : "Fire system: OFF"; fb.classList.toggle("warn", !S.fire_enabled);
+    S.rooms.forEach(r => { const html = panel(r), p = $("#rp"+r.ch); if(p && lastPanels[r.ch] !== html && !p.matches(":active")){ p.innerHTML = html; lastPanels[r.ch] = html; } });
+    const fires = S.rooms.filter(r => r.fire);
+    $("#v3fire").hidden = !fires.length;
+    $("#v3banner").hidden = !fires.length;
+    if(fires.length) $("#v3banner").textContent = `FIRE in ${fires.map(r => r.name).join(" and ")}: doors open, power cut, evacuate`;
+    $("#v3warn").hidden = S.fire_enabled || !!fires.length;
+    const log = S.events.slice(0, 4).map(e => `<div class="${esc(e.kind)}"><time>${new Date(e.ts*1000).toLocaleTimeString("en-GB")}</time><span>${esc(e.msg)}</span></div>`).join("") || `<div><span>No events yet</span></div>`;
+    if(log !== lastLog){ $("#v3log").innerHTML = log; lastLog = log; }
+    if(!ready) return;
+    S.rooms.forEach(r => {
+      const o = R[r.ch]; if(!o) return; o.st = r;
+      const out = r.outputs, man = k => r.overrides[k] != null;
+      o.lab.querySelector("b").textContent = r.name;
+      o.lab.querySelector("small").textContent = r.fire ? "FIRE" : `${r.sensors.temp==null?"--":r.sensors.temp.toFixed(1)+" °C"} · ${r.phase==="lecture"?`Lecture ${r.lecture_idx}`:r.phase_label}`;
+      o.lab.classList.toggle("fire", r.fire);
+      const ac = out.tec && out.fan ? "Cooling" : out.fan ? "Fans only" : out.tec ? "TEC only" : "Off";
+      setPin(o.pins.ac, out.tec || out.fan, ac, man("tec") || man("fan"));
+      setPin(o.pins.light, out.light, out.light ? "On" : "Off", man("light"));
+      setPin(o.pins.door, out.door, out.door ? "Open" : "Closed", man("door"));
+      o.heat.material.color.copy(tempColor(r.sensors.temp ?? 25));
+    });
+  }
+  function setPin(p, on, txt, man){ p.classList.toggle("on", !!on); p.classList.toggle("man", !!man); p.querySelector("em").textContent = txt; }
+
+  /* ---------- frame loop */
+  const clockStart = performance.now();
+  let last = performance.now(), W = 1, H = 1;
+  function resize(){
+    const w = host.clientWidth, h = host.clientHeight; if(!w || !h) return;
+    if(w === W && h === H) return; W = w; H = h;
+    renderer.setSize(w, h, false); cam.aspect = w/h; fit(); cam.updateProjectionMatrix();
+  }
+  let pv, wv;
+  function place(elm, local){
+    wv.copy(local).applyMatrix4(mg.matrixWorld); pv.copy(wv).project(cam);
+    const behind = pv.z > 1 || pv.x < -1.2 || pv.x > 1.2 || pv.y < -1.2 || pv.y > 1.2;
+    elm.style.display = behind ? "none" : "";
+    if(!behind) elm.style.transform = `translate(${((pv.x+1)/2*W).toFixed(1)}px,${((1-pv.y)/2*H).toFixed(1)}px) translate(-50%,calc(-100% - 12px))`;
+    return pv.x;
+  }
+  function frame(now){
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min(.05, (now - last)/1000), t = (now - clockStart)/1000; last = now;
+    resize();
+    idle += dt;
+    if(spin && idle > 1.5) G.th += dt*.12;
+    const k = Math.min(1, dt*4);
+    C.th += (G.th - C.th)*k; C.ph += (G.ph - C.ph)*k; C.d += (G.d - C.d)*k; C.t.lerp(G.t, k);
+    const D = C.d;
+    cam.position.set(C.t.x + D*Math.cos(C.ph)*Math.sin(C.th), C.t.y + D*Math.sin(C.ph), C.t.z + D*Math.cos(C.ph)*Math.cos(C.th));
+    cam.lookAt(C.t); cam.updateMatrixWorld();
+    if(ready){
+      mg.updateMatrixWorld();
+      const xs = {};
+      for(const ch in R){
+        const o = R[ch], r = o.st;
+        xs[ch] = place(o.lab, o.labelPos);
+        place(o.pins.ac, o.acPos); place(o.pins.light, o.ledPos); place(o.pins.door, o.doorPos);
+        if(!r) continue;
+        const out = r.outputs, blink = (t*4|0) % 2;
+        // door servo
+        o.doorAng += ((out.door ? ROOM[ch].door.dir*1.45 : 0) - o.doorAng) * Math.min(1, dt*(r.fire ? 7 : 2.4));
+        o.hinge.rotation.y = o.doorAng;
+        // lights
+        const lt = out.light ? 1 : 0;
+        o.lamp.intensity += (lt*2.8 - o.lamp.intensity)*k;
+        o.glow.material.opacity += (lt*.38 - o.glow.material.opacity)*k;
+        o.dim.material.opacity += ((1-lt)*.55 - o.dim.material.opacity)*k;
+        o.ledMats.forEach((m, i) => { m.emissive.copy(out.light ? lin(0xffd98f) : new T.Color(0)); m.emissiveIntensity = out.light ? 2.4 : 0; m.color.copy(out.light ? lin(0xfff3d6) : o.ledBase[i]); });
+        // AC: TEC turns the grille icy, fans blow air and spin the rotor
+        o.grilleMats.forEach((m, i) => { m.emissive.copy(out.tec ? lin(0x4f8fe0) : new T.Color(0)); m.emissiveIntensity = out.tec ? .9 : 0; });
+        if(out.fan) o.rotor.rotation.x += dt*22;
+        const airOn = out.fan ? 1 : 0;
+        o.airMat.opacity += (airOn*(out.tec ? .55 : .25) - o.airMat.opacity)*k;
+        o.airMat.color.copy(out.tec ? lin(0x7fb6ff) : lin(0xdfe6ee));
+        if(o.airMat.opacity > .01){
+          const a = o.air, P = o.airPts.geometry.attributes.position;
+          for(let i=0;i<a.n;i++){
+            a.life[i] += dt*(.35 + a.seed[i]*.25); if(a.life[i] > 1){ a.life[i] = 0; a.seed[i] = Math.random(); }
+            const L = a.life[i], sp = (a.seed[i]-.5);
+            P.setXYZ(i, a.src.x + .01 + L*.2, a.src.y - L*L*.11 + Math.sin(t*2 + i)*.002, a.src.z + sp*(.02 + L*.12));
+          }
+          P.needsUpdate = true;
+        }
+        // students: in during a lecture (unless the room reads empty), a few arriving while doors open,
+        // one intruder after hours, everyone gone during a fire
+        o.students.forEach((s, i) => {
+          const show = SHOW_ALL || (!r.fire && ((r.phase === "lecture" && !r.empty) || (r.phase === "opening" && i%3 === 0) || (r.intruder && i === 3)));
+          s.visible = show;
+          if(show) s.rotation.z = r.sensors.motion ? Math.sin(t*1.6 + i)*.08 : 0;
+        });
+        // motion ring
+        const mv = r.sensors.motion && r.motion_enabled && S.mode !== "offline";
+        const ph = (t*.7) % 1;
+        o.ring.scale.setScalar(.6 + ph*3.2); o.ring.material.opacity = mv ? (1-ph)*.75 : 0;
+        // fire + buzzer
+        o.fire.visible = r.fire;
+        if(r.fire){ o.flames.forEach((f, i) => { f.scale.set(1, .7 + .6*Math.abs(Math.sin(t*9 + i*1.3)), 1); f.material.opacity = .65 + .3*Math.sin(t*13 + i); }); o.fireLight.intensity = 2.4 + Math.sin(t*22)*.9; }
+        else o.fireLight.intensity = 0;
+        const bz = out.buzzer && blink;
+        o.alarm.intensity = bz ? 2.2 : 0;
+        o.beacon.material.color.copy(bz ? lin(0xff5a3a) : lin(0x5a2a22));
+        // heat map
+        o.heat.material.opacity += ((heat ? .42 : 0) - o.heat.material.opacity)*k;
+      }
+      // keep the side panels on the same side as their room on screen
+      if(xs[1] != null && xs[2] != null){
+        const left = xs[1] <= xs[2] ? 1 : 2;
+        $("#rp"+left).classList.add("L"); $("#rp"+left).classList.remove("R");
+        $("#rp"+(3-left)).classList.add("R"); $("#rp"+(3-left)).classList.remove("L");
+      }
+    }
+    renderer.render(sc, cam);
+  }
+
+  /* ---------- open / close */
+  async function start(){
+    started = true;
+    setup();
+    pv = new T.Vector3(); wv = new T.Vector3(); C.t = new T.Vector3(...TARGET); G.t = new T.Vector3(...TARGET);
+    controls(); go("overview");
+    try{
+      const glb = await loadGLB(MODEL_URL, f => { $("#v3bar").style.width = (f*100).toFixed(0) + "%"; $("#v3loadT").textContent = `Loading 3D model… ${(f*100).toFixed(0)}%`; });
+      $("#v3loadT").textContent = "Building the rooms…";
+      await new Promise(r => setTimeout(r, 30));
+      buildModel(glb);
+      ready = true; $("#v3load").hidden = true;
+      if(S) updateHud();
+    }catch(e){
+      failed = true; console.error(e);
+      $("#v3loadT").textContent = e.message; $("#v3bar").style.width = "100%"; $("#v3bar").style.background = "#C8553D";
+    }
+  }
+  function setOpen(on){
+    if(on && !window.THREE){ alertBox("three.min.js is missing from the static folder"); return; }
+    open = on;
+    document.body.classList.toggle("is3d", on);
+    host.hidden = !on;
+    if(on){
+      if(!started) start();
+      updateHud();
+      last = performance.now(); W = H = 0;
+      if(!raf) raf = requestAnimationFrame(frame);
+      if(location.hash !== "#3d") history.replaceState(null, "", "#3d");
+    } else {
+      cancelAnimationFrame(raf); raf = 0;
+      if(location.hash) history.replaceState(null, "", location.pathname + location.search);
+      window.scrollTo(0, 0);
+    }
+  }
+  function alertBox(msg){ flash(msg); }
+
+  host.addEventListener("click", e => {
+    const b = e.target.closest("button"); if(!b) return;
+    const c = b.dataset.cmd;
+    if(c === "exit") return setOpen(false);
+    // any action (Start, Stop, All off, fire system, a device, a label, simulation): turn both rooms to face the screen,
+    // hold there a few seconds, then carry on turning slowly
+    const d = b.dataset;
+    if(ready && (c || d.pin || d.tog || d.mot || d.preset || d.auto || d.fire || d.temp || d.smot)){ go("overview"); idle = -4; }
+    if(b.dataset.view) return go(b.dataset.view);
+    if(b.dataset.focus){ idle = -6; return go(b.dataset.focus); }
+    if(!S) return;
+    if(c === "start") return act("/api/scenario/start");
+    if(c === "stop") return act("/api/scenario/stop");
+    if(c === "alloff") return act("/api/all-off");
+    if(c === "fire") return act("/api/fire-enabled", {enabled: !S.fire_enabled});
+    if(b.dataset.view) return go(b.dataset.view);
+    if(b.dataset.opt){
+      const o = b.dataset.opt;
+      if(o === "xray"){ xray = !xray; if(under) under.visible = xray; xrayMats.forEach(m => { m.transparent = xray; m.opacity = xray ? .16 : 1; m.depthWrite = !xray; m.needsUpdate = true; }); }
+      if(o === "heat") heat = !heat;
+      if(o === "spin"){ spin = !spin; idle = 9; }
+      b.classList.toggle("sel", o==="xray" ? xray : o==="heat" ? heat : spin);
+      return;
+    }
+    if(b.dataset.pin){
+      const [ch, k] = b.dataset.pin.split(":"), r = S.rooms.find(x => x.ch === +ch); if(!r) return;
+      setFocus(+ch);
+      if(k === "ac"){
+        const on = r.outputs.tec || r.outputs.fan;
+        return (async () => {           // TEC never runs without the fans: switch in a safe order
+          if(on){ await act(`/api/rooms/${ch}/override`, {device:"tec", value:false}); await act(`/api/rooms/${ch}/override`, {device:"fan", value:false}); }
+          else { await act(`/api/rooms/${ch}/override`, {device:"fan", value:true}); await act(`/api/rooms/${ch}/override`, {device:"tec", value:true}); }
+        })();
+      }
+      return act(`/api/rooms/${ch}/override`, {device:k, value: !r.outputs[k]});
+    }
+  });
+  $("#btn3d").addEventListener("click", () => setOpen(true));
+  document.addEventListener("keydown", e => { if(e.key === "Escape" && open) setOpen(false); });
+  window.addEventListener("hashchange", () => setOpen(location.hash === "#3d"));
+  if(location.hash === "#3d") setTimeout(() => setOpen(true), 0);
+  return { update(){ if(open) updateHud(); }, isOpen: () => open };
+})();
+
+/* ---------------------------------------------------------- polling */
+async function poll(){
+  if(!busy){
+    try{ S = await api("/api/state"); render(); }
+    catch{ $("#bMode").className = "badge bad"; $("#bMode").textContent = "Backend not responding"; }
+  }
+  setTimeout(poll, 700);
+}
+async function pollHist(){
+  try{ H = hasData() ? await api("/api/history") : {}; drawChart(); }catch{}
+  setTimeout(pollHist, 2000);
+}
+poll(); pollHist();
+}
+</script>
+</body>
+</html>
