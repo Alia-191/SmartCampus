@@ -1,29 +1,29 @@
 -- =====================================================================
--- SmartCampus — قاعدة البيانات (PostgreSQL)
+-- SmartCampus — Database (PostgreSQL)
 -- ---------------------------------------------------------------------
--- الملف ده آمن يتشغل:
---   * على داتا بيز فاضية (هيعمل كل حاجة من الأول)
---   * أو على الداتا بيز القديمة بتاعتك (Database.sql) من غير ما يمسح بيانات:
---     كل CREATE فيه IF NOT EXISTS، وكل INSERT فيه ON CONFLICT DO NOTHING،
---     والجداول القديمة بتتوسع بـ ALTER ... ADD COLUMN IF NOT EXISTS.
+-- This file is safe to run:
+--   * on an empty database (creates everything from scratch)
+--   * or on your existing old database (Database.sql) without deleting data:
+--     every CREATE uses IF NOT EXISTS, every INSERT uses ON CONFLICT DO NOTHING,
+--     and old tables are extended with ALTER ... ADD COLUMN IF NOT EXISTS.
 --
--- التشغيل:
+-- Running:
 --   psql -U postgres -d SmartCampus -f smartcampus.sql
 --
--- ربط الغرف بالهاردوير (hw_channel):
+-- Mapping rooms to hardware (hw_channel):
 --   1 = Classroom  (TEC1/FAN1/LED1/DOOR1/BUZZ1/DHT1/RCWL1/FLAME1)
 --   2 = Hall 1     (TEC2/FAN2/LED2/DOOR2/BUZZ2/DHT2/RCWL2/FLAME2)
 -- =====================================================================
 
-BEGIN;   -- كل الملف في transaction واحدة، والـ COMMIT في الآخر بيحفظها
+BEGIN;   -- the whole file runs in one transaction; the COMMIT at the end saves it
 
--- 1) المباني
+-- 1) Buildings
 CREATE TABLE IF NOT EXISTS buildings (
     building_id SERIAL PRIMARY KEY,
     name        VARCHAR(100) NOT NULL UNIQUE
 );
 
--- 2) الغرف
+-- 2) Rooms
 CREATE TABLE IF NOT EXISTS rooms (
     room_id     SERIAL PRIMARY KEY,
     building_id INT NOT NULL REFERENCES buildings(building_id),
@@ -31,11 +31,11 @@ CREATE TABLE IF NOT EXISTS rooms (
     room_type   VARCHAR(20) NOT NULL CHECK (room_type IN ('hall','class')),
     UNIQUE (building_id, room_name)
 );
--- رقم القناة على البورد (1 أو 2) — ده اللي بيربط الغرفة بالبنات
+-- channel number on the board (1 or 2) — this maps the room to its pins
 ALTER TABLE rooms ADD COLUMN IF NOT EXISTS hw_channel SMALLINT UNIQUE
     CHECK (hw_channel IN (1,2));
 
--- 3) أجهزة IoT (بورد ESP32-S3 واحدة للغرفتين، صف لكل غرفة)
+-- 3) IoT devices (one ESP32-S3 board for both rooms, one row per room)
 CREATE TABLE IF NOT EXISTS iot_devices (
     device_id   SERIAL PRIMARY KEY,
     room_id     INT NOT NULL REFERENCES rooms(room_id),
@@ -46,7 +46,7 @@ CREATE TABLE IF NOT EXISTS iot_devices (
     last_seen   TIMESTAMPTZ
 );
 
--- 4) قراءات الحساسات (كل 5 ثواني لكل غرفة)
+-- 4) Sensor readings (every 5 seconds per room)
 CREATE TABLE IF NOT EXISTS sensor_readings (
     reading_id      BIGSERIAL PRIMARY KEY,
     device_id       INT NOT NULL REFERENCES iot_devices(device_id),
@@ -61,7 +61,7 @@ ALTER TABLE sensor_readings ADD COLUMN IF NOT EXISTS flame_raw INT;
 ALTER TABLE sensor_readings ADD COLUMN IF NOT EXISTS source VARCHAR(10) DEFAULT 'device';
 CREATE INDEX IF NOT EXISTS idx_readings_room_time ON sensor_readings (room_id, recorded_at DESC);
 
--- 5) سجل الأوامر (كل تغيير في حالة أي حمل)
+-- 5) Command log (every state change of any load)
 CREATE TABLE IF NOT EXISTS device_commands (
     command_id  BIGSERIAL PRIMARY KEY,
     room_id     INT NOT NULL REFERENCES rooms(room_id),
@@ -73,7 +73,7 @@ CREATE TABLE IF NOT EXISTS device_commands (
     status      VARCHAR(10) NOT NULL DEFAULT 'sent'
                 CHECK (status IN ('sent','confirmed','failed'))
 );
--- القيود القديمة كانت بتسمح بـ fan/light/door_lock بس؛ نوسّعها للأحمال الجديدة
+-- the old constraints only allowed fan/light/door_lock; extend them for the new loads
 ALTER TABLE device_commands DROP CONSTRAINT IF EXISTS device_commands_target_check;
 ALTER TABLE device_commands DROP CONSTRAINT IF EXISTS device_commands_action_check;
 ALTER TABLE device_commands ADD CONSTRAINT device_commands_target_check
@@ -82,13 +82,13 @@ ALTER TABLE device_commands ADD CONSTRAINT device_commands_action_check
     CHECK (action IN ('ON','OFF','OPEN','CLOSE','LOCK','UNLOCK'));
 ALTER TABLE device_commands ADD COLUMN IF NOT EXISTS source VARCHAR(10) DEFAULT 'auto';  -- auto | manual | fire
 
--- 6) الدكاترة
+-- 6) Instructors
 CREATE TABLE IF NOT EXISTS instructors (
     instructor_id  SERIAL PRIMARY KEY,
     full_name      VARCHAR(100) NOT NULL
 );
 
--- 7) الجدول الأسبوعي الحقيقي (للتشغيل الفعلي بعد العرض)
+-- 7) Real weekly schedule (for actual operation after the demo)
 CREATE TABLE IF NOT EXISTS class_schedule (
     slot_id       SERIAL PRIMARY KEY,
     room_id       INT NOT NULL REFERENCES rooms(room_id),
@@ -100,9 +100,9 @@ CREATE TABLE IF NOT EXISTS class_schedule (
     CHECK (end_time > start_time)
 );
 
--- 8) جدول العرض (المحاكاة): المحاضرات المتتالية لكل غرفة بعد ما تدوس Start
---    عدد الصفوف لكل غرفة = عدد المحاضرات ورا بعض. لو فيه محاضرة بعدها
---    الباب يفضل مفتوح، لو مفيش يستنى 30 ثانية ويقفل كل حاجة.
+-- 8) Demo schedule (simulation): consecutive lectures per room after pressing Start
+--    rows per room = number of back-to-back lectures. If another lecture follows
+--    the door stays open; otherwise wait 30 seconds and close everything.
 CREATE TABLE IF NOT EXISTS demo_schedule (
     demo_id       SERIAL PRIMARY KEY,
     room_id       INT NOT NULL REFERENCES rooms(room_id),
@@ -112,7 +112,7 @@ CREATE TABLE IF NOT EXISTS demo_schedule (
     UNIQUE (room_id, lecture_order)
 );
 
--- 9) إنذارات الحريق
+-- 9) Fire alarms
 CREATE TABLE IF NOT EXISTS fire_alert (
     alert_id     SERIAL PRIMARY KEY,
     room_id      INT NOT NULL REFERENCES rooms(room_id),
@@ -123,7 +123,7 @@ CREATE TABLE IF NOT EXISTS fire_alert (
                  CHECK (status IN ('ACTIVE','RESOLVED'))
 );
 
--- 10) الحالة اللحظية لكل غرفة (صف لكل غرفة)
+-- 10) Live state per room (one row per room)
 CREATE TABLE IF NOT EXISTS device_status (
     room_id      INTEGER PRIMARY KEY REFERENCES rooms(room_id),
     light_state  VARCHAR(3),
@@ -142,7 +142,7 @@ ALTER TABLE device_status ADD COLUMN IF NOT EXISTS fire       BOOLEAN DEFAULT FA
 ALTER TABLE device_status ADD COLUMN IF NOT EXISTS phase      VARCHAR(20);
 ALTER TABLE device_status ADD COLUMN IF NOT EXISTS overrides  JSONB DEFAULT '{}'::jsonb;
 
--- 11) تشغيلات السيناريو (كل ضغطة Start)
+-- 11) Scenario runs (each Start press)
 CREATE TABLE IF NOT EXISTS scenario_runs (
     run_id      SERIAL PRIMARY KEY,
     started_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -152,7 +152,7 @@ CREATE TABLE IF NOT EXISTS scenario_runs (
     mode        VARCHAR(10) NOT NULL DEFAULT 'device'   -- device | sim
 );
 
--- 12) سجل الأحداث اللي بيظهر في الداشبورد
+-- 12) Event log shown on the dashboard
 CREATE TABLE IF NOT EXISTS events (
     event_id    BIGSERIAL PRIMARY KEY,
     room_id     INT REFERENCES rooms(room_id),
@@ -163,28 +163,28 @@ CREATE TABLE IF NOT EXISTS events (
 );
 CREATE INDEX IF NOT EXISTS idx_events_time ON events (created_at DESC);
 
--- 13) الإعدادات (التوقيتات بالثواني والحرارة بالدرجة المئوية)
+-- 13) Settings (timings in seconds, temperatures in degrees Celsius)
 CREATE TABLE IF NOT EXISTS settings (
     key   VARCHAR(50) PRIMARY KEY,
     value VARCHAR(100) NOT NULL
 );
 INSERT INTO settings (key, value) VALUES
- ('ac_lead_seconds',      '60'),   -- التكييف يشتغل قبل المحاضرة بدقيقة
- ('open_after_ac_seconds','30'),   -- الأنوار والأبواب بعد التكييف بـ 30 ثانية
- ('lecture_seconds',      '120'),  -- زمن المحاضرة في العرض = دقيقتين
- ('close_delay_seconds',  '30'),   -- لو مفيش محاضرة بعدها: نستنى 30 ثانية ونقفل
- ('temp_on_c',            '25'),   -- التكييف يشتغل لو الحرارة أعلى من 25
- ('temp_off_c',           '24'),   -- ويطفي أول ما توصل 24
- ('motion_empty_seconds', '60'),   -- مفيش حركة دقيقة وقت المحاضرة = أنوار وتكييف OFF
- ('intruder_hold_seconds','30'),   -- حركة والغرفة مقفولة: النور يفضل 30 ث بعد آخر حركة
- ('motion_stuck_seconds', '180'),  -- حركة من غير انقطاع 3 دقايق = الحساس معلّق، يتجاهل
- ('motion_enabled',       'true')  -- false = تجاهل حساس الحركة في القرارات
+ ('ac_lead_seconds',      '60'),   -- AC starts one minute before the lecture
+ ('open_after_ac_seconds','30'),   -- lights and doors 30 seconds after the AC
+ ('lecture_seconds',      '120'),  -- lecture duration in the demo = two minutes
+ ('close_delay_seconds',  '30'),   -- if no lecture follows: wait 30 seconds and close
+ ('temp_on_c',            '25'),   -- AC turns on if temperature is above 25
+ ('temp_off_c',           '24'),   -- and turns off once it reaches 24
+ ('motion_empty_seconds', '60'),   -- no motion for a minute during a lecture = lights and AC OFF
+ ('intruder_hold_seconds','30'),   -- motion while room is closed: lights stay on 30 s after last motion
+ ('motion_stuck_seconds', '180'),  -- continuous motion for 3 minutes = sensor stuck, ignored
+ ('motion_enabled',       'true')  -- false = ignore the motion sensor in decisions
 ON CONFLICT (key) DO NOTHING;
--- حد فصل التكييف بقى 24 (لو الداتا بيز لسه على القيمة القديمة 21)
+-- AC cut-off threshold is now 24 (if the database still has the old value 21)
 UPDATE settings SET value = '24' WHERE key = 'temp_off_c' AND value = '21';
 
 -- =====================================================================
--- بيانات البداية
+-- Seed data
 -- =====================================================================
 INSERT INTO buildings (name) VALUES ('Engineering Building')
 ON CONFLICT (name) DO NOTHING;
@@ -206,8 +206,8 @@ FROM rooms r
 WHERE r.hw_channel IS NOT NULL
   AND NOT EXISTS (SELECT 1 FROM iot_devices d WHERE d.room_id = r.room_id);
 
--- اسم دكتور تجريبي (اختياري): لو جدول instructors عندك فيه أعمدة زيادة إجبارية
--- السطر ده بيتخطى من غير ما يوقف باقي الملف
+-- sample instructor name (optional): if your instructors table has extra required columns
+-- this line is skipped without stopping the rest of the file
 DO $$
 BEGIN
   INSERT INTO instructors (full_name)
@@ -217,8 +217,8 @@ EXCEPTION WHEN OTHERS THEN
   RAISE NOTICE 'instructor sample skipped: %', SQLERRM;
 END $$;
 
--- جدول العرض الافتراضي: Classroom فيها محاضرتين ورا بعض، Hall فيها محاضرة واحدة
--- (عشان العرض يوري الحالتين: الباب يفضل مفتوح، والقفل بعد 30 ثانية)
+-- default demo schedule: Classroom has two back-to-back lectures, Hall has one lecture
+-- (so the demo shows both cases: door stays open, and closing after 30 seconds)
 INSERT INTO demo_schedule (room_id, lecture_order, course_name, instructor_id)
 SELECT r.room_id, v.ord, v.course, (SELECT MIN(instructor_id) FROM instructors)
 FROM (VALUES ('Classroom', 1, 'Embedded Systems'),
@@ -227,9 +227,9 @@ FROM (VALUES ('Classroom', 1, 'Embedded Systems'),
 JOIN rooms r ON r.room_name = v.room
 ON CONFLICT (room_id, lecture_order) DO NOTHING;
 
-COMMIT;  -- حفظ نهائي (حتى لو Auto commit مقفول في pgAdmin)
+COMMIT;  -- final save (even if Auto commit is off in pgAdmin)
 
--- تأكيد: الرسالة دي بتظهر في تاب Messages
+-- confirmation: this message appears in the Messages tab
 DO $$
 BEGIN
   RAISE NOTICE 'SmartCampus OK: % tables in public, % rooms',

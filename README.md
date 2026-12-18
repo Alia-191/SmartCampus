@@ -1,108 +1,108 @@
-# SmartCampus: نظام أتمتة القاعات (Classroom + Hall 1)
+# SmartCampus: Smart Classroom Automation (Classroom + Hall 1)
+
+IoT system that automatically controls cooling, lighting, and doors in two rooms based on the lecture schedule and real occupancy, with autonomous on-board fire safety and a live 3D dashboard.
 
 ```
 smartcampus/
-├── database/smartcampus.sql          قاعدة البيانات (PostgreSQL)
-├── backend/                          الباك اند (FastAPI) + الداشبورد
-│   ├── main.py                       الـ API واللوب الأساسي
-│   ├── controller.py                 منطق السيناريو لكل غرفة
-│   ├── db.py                         الكتابة والقراءة من PostgreSQL
-│   ├── mqtt_link.py                  الاتصال بالبورد عن طريق MQTT (Mosquitto)
-│   ├── simulator.py                  بورد وهمية للتجربة من غير هاردوير
-│   ├── static/index.html             الداشبورد (3D + تحكم يدوي)
-│   ├── static/three.min.js           مكتبة الـ 3D (عشان تشتغل من غير نت)
+├── database/smartcampus.sql          PostgreSQL database schema
+├── backend/                          FastAPI backend + dashboard
+│   ├── main.py                       REST API and main control loop
+│   ├── controller.py                 Per-room scenario logic
+│   ├── db.py                         PostgreSQL reads/writes
+│   ├── mqtt_link.py                  Board connection over MQTT (Mosquitto)
+│   ├── simulator.py                  Virtual board for testing without hardware
+│   ├── static/index.html             Dashboard (3D view + manual control)
+│   ├── static/three.min.js           3D library (bundled for offline use)
 │   ├── requirements.txt
 │   └── run.bat
-├── mosquitto/                        إعداد Mosquitto للويندوز
+├── mosquitto/                        Mosquitto setup for Windows
 │   ├── mosquitto.conf                listener 1883 0.0.0.0 + allow_anonymous true
-│   ├── run_mosquitto.bat             تشغيل Mosquitto بالإعداد ده
-│   └── open_firewall_1883.bat        فتح بورت 1883 في الفايروول
-└── firmware/SmartCampus_Automation/SmartCampus_Automation.ino   كود ESP32-S3
+│   ├── run_mosquitto.bat             Starts Mosquitto with this config
+│   └── open_firewall_1883.bat        Opens port 1883 in Windows Firewall
+└── firmware/SmartCampus_Automation/SmartCampus_Automation.ino   ESP32-S3 firmware
 ```
 
-## خطوات التشغيل
+## Getting Started
 
-1. **الداتا بيز**: افتح pgAdmin أو psql على داتا بيز `SmartCampus` وشغّل
-   `database/smartcampus.sql`. الملف آمن على الداتا بيز القديمة: مش بيمسح حاجة،
-   بيضيف الجداول والأعمدة الناقصة بس.
-2. **Mosquitto**: (متسطب على الجهاز) من فولدر `mosquitto` كليك يمين على
-   `open_firewall_1883.bat` ثم Run as administrator (مرة واحدة بس)، وبعدين كليك يمين على
-   `run_mosquitto.bat` ثم Run as administrator، والشباك يفضل مفتوح.
-   Mosquitto 2 من غير الإعداد ده بيسمع على localhost بس ومش هيقبل البورد.
-3. **الباك اند**: من فولدر `backend` شغّل `run.bat` (أو
-   `pip install -r requirements.txt` ثم `uvicorn main:app --host 0.0.0.0 --port 8000`).
-   حط باسورد الداتا بيز في متغير البيئة `DB_PASSWORD` (أو مكان `YOUR_DB_PASSWORD` في `main.py`).
-4. **الداشبورد**: افتح `http://localhost:8000/`. لو البورد مش متوصلة هتلاقي
-   "No board connected" ومفيش أي قراءات (--). لو عايز تجرب من غير هاردوير، فيه
-   قسم **Simulation** تحت في الداشبورد: بيشغّل بورد وهمية والقراءات بيتكتب جنبها SIM،
-   ومش بيلمس البورد الحقيقية خالص.
-5. **البورد**: افتح `SmartCampus_Automation.ino` في Arduino IDE.
-   - المكتبات: ESP32Servo، DHT sensor library (Adafruit) + Adafruit Unified Sensor، ArduinoJson v7، PubSubClient
-   - Board: ESP32S3 Dev Module، Flash 16MB، PSRAM OPI
-   - `MQTT_SERVER` = `192.168.137.1` (IP الهوت سبوت في ويندوز)، والواي فاي `DESKTOP`، واكتب باسورد الواي فاي مكان `YOUR_WIFI_PASSWORD` في `WIFI_PASS`
-   - ارفع واستخدم بورت UART اليمين بس (GPIO20 هو FAN2)
-   - شغّل الهوت سبوت "DESKTOP" من اللابتوب، والبورد هتتصل لوحدها والداشبورد هيكتب "Board connected"
+1. **Database:** Open pgAdmin or psql on the `SmartCampus` database and run `database/smartcampus.sql`. The script is safe on an existing database: it deletes nothing and only adds missing tables and columns.
+2. **Mosquitto** (installed on the PC): in the `mosquitto` folder, right-click `open_firewall_1883.bat` → Run as administrator (once only), then right-click `run_mosquitto.bat` → Run as administrator, and keep the window open. Without this config, Mosquitto 2 listens on localhost only and rejects the board.
+3. **Backend:** in the `backend` folder run `run.bat` (or `pip install -r requirements.txt` then `uvicorn main:app --host 0.0.0.0 --port 8000`). Set the database password in the `DB_PASSWORD` environment variable (or replace `YOUR_DB_PASSWORD` in `main.py`).
+4. **Dashboard:** open `http://localhost:8000/`. If no board is connected you will see "No board connected" and no readings (--). To test without hardware, use the **Simulation** section at the bottom of the dashboard: it runs a virtual board, its readings are marked SIM, and it never touches the real board.
+5. **Board:** open `SmartCampus_Automation.ino` in the Arduino IDE.
+   - Libraries: ESP32Servo, DHT sensor library (Adafruit) + Adafruit Unified Sensor, ArduinoJson v7, PubSubClient
+   - Board: ESP32S3 Dev Module, Flash 16MB, PSRAM OPI
+   - `MQTT_SERVER` = `192.168.137.1` (Windows hotspot IP), Wi-Fi SSID `DESKTOP`; put your Wi-Fi password in place of `YOUR_WIFI_PASSWORD` in `WIFI_PASS`
+   - Upload and use the UART port only
+   - Turn on the "DESKTOP" hotspot on the laptop; the board connects automatically and the dashboard shows "Board connected"
 
-> لمبة الـ RGB على البورد: أزرق = بتدور على الواي فاي، بنفسجي = الواي فاي تمام بس Mosquitto مش بيرد،
-> برتقالي = Mosquitto تمام بس الباك اند مش شغال، أخضر = كله تمام، أحمر سريع = حريق.
+> On-board RGB LED: blue = searching for Wi-Fi, purple = Wi-Fi OK but Mosquitto not responding, orange = Mosquitto OK but backend not running, green = all OK, fast red = fire.
 
-## توبيكات MQTT (room_id: 1 = Classroom، 2 = Hall 1)
+## Pin Map (ESP32-S3-N16R8)
 
-| Topic | الاتجاه | المحتوى |
+| Function | Classroom (room 1) | Hall 1 (room 2) |
 |---|---|---|
-| smartcampus/classroom/{id}/sensor | البورد → الباك اند (كل ثانية) | `{"temperature":24.1,"humidity":55,"motion_detected":false,"flame_detected":false,"flame_raw":3900}` |
-| smartcampus/classroom/{id}/command | الباك اند → البورد | `{"tec":1,"fan":1,"light":1,"door":1,"buzzer":0,"fire":0}` أو `{"target":"light","action":"ON"}` |
-| smartcampus/classroom/{id}/status | البورد → (retained) | حالة الريليهات الفعلية |
-| smartcampus/device/status | البورد (retained + Last Will) | online / offline |
+| TEC relay | CH2 · GPIO2 | CH1 · GPIO1 |
+| Fan relay | CH3 · GPIO42 | CH4 · GPIO41 |
+| LED relay | CH5 · GPIO40 | CH6 · GPIO39 |
+| DHT22 | GPIO5 | GPIO12 |
+| RCWL-0516 | GPIO6 | GPIO14 |
+| Flame sensor (ADC1) | GPIO4 | GPIO10 |
+| Buzzer | GPIO7 | GPIO21 |
+| Door servo (SG90) | GPIO15 | GPIO47 |
 
-تجربة سريعة من غير الباك اند (والـ backend مقفول):
-`mosquitto_sub -h 192.168.137.1 -t "smartcampus/#" -v` و
+RGB status LED: GPIO48. Relays are active-LOW.
+
+## MQTT Topics (room_id: 1 = Classroom, 2 = Hall 1)
+
+| Topic | Direction | Payload |
+|---|---|---|
+| smartcampus/classroom/{id}/sensor | Board → Backend (every 1 s) | `{"temperature":24.1,"humidity":55,"motion_detected":false,"flame_detected":false,"flame_raw":3900}` |
+| smartcampus/classroom/{id}/command | Backend → Board | `{"tec":1,"fan":1,"light":1,"door":1,"buzzer":0,"fire":0}` or `{"target":"light","action":"ON"}` |
+| smartcampus/classroom/{id}/status | Board → (retained) | Actual relay states |
+| smartcampus/device/status | Board (retained + Last Will) | online / offline |
+
+Quick test without the backend:
+`mosquitto_sub -h 192.168.137.1 -t "smartcampus/#" -v` and
 `mosquitto_pub -h 192.168.137.1 -t smartcampus/classroom/1/command -m "{\"target\":\"light\",\"action\":\"ON\"}"`
 
-## السيناريو (للغرفتين، كل غرفة لوحدها)
+## Scenario (each room runs independently)
 
-| الوقت من Start | اللي بيحصل |
+| Time from Start | What happens |
 |---|---|
-| 0 ث | التكييف (TEC + المراوح) يتسمح له يشتغل: يشتغل لو الحرارة أعلى من 25° ويطفي عند 24° |
-| 30 ث | الأنوار تنور والباب يتفتح |
-| 60 ث | المحاضرة تبدأ (مدتها دقيقتين) |
-| نهاية المحاضرة | فيه محاضرة بعدها في الجدول؟ الباب يفضل مفتوح والمحاضرة اللي بعدها تبدأ. مفيش؟ نستنى 30 ث ونقفل الباب والأنوار والتكييف |
-| حريق في أي وقت | TEC + المراوح OFF فورًا، الباب يفتح فورًا، الأنوار ON (لو منورة تفضل)، بازر الغرفة ON |
+| 0 s | Cooling (TEC + fans) is enabled: on above 25 °C, off at 24 °C |
+| 30 s | Lights turn on and the door opens |
+| 60 s | Lecture starts (2 minutes long) |
+| Lecture ends | Another lecture next? The door stays open and it starts. None? Wait 30 s, then close the door and turn off lights and cooling |
+| Fire (any time) | TEC + fans OFF immediately, door opens, lights ON, room buzzer ON |
 
-كل التوقيتات والحرارة في جدول `settings` في الداتا بيز. جدول العرض في `demo_schedule`
-(افتراضيًا: Classroom فيها محاضرتين، Hall فيها محاضرة واحدة، عشان يبان الفرق) وتقدر
-تعدله من الداشبورد.
+All timings and temperature thresholds are stored in the `settings` table. The demo schedule is in `demo_schedule` (by default the Classroom has two lectures and Hall 1 has one, to show the difference) and can be edited from the dashboard.
 
-## حساس الحركة (RCWL-0516)
+## Motion Sensor (RCWL-0516)
 
-- **وقت المحاضرة:** لو مفيش حركة دقيقة كاملة، الأنوار والتكييف يطفوا والباب يفضل مفتوح، وأول ما ترجع حركة يرجعوا.
-- **والغرفة مقفولة:** أي حركة = تنبيه أمان والأنوار تنور، وتطفي بعد 30 ثانية من آخر حركة.
-- **لو الحساس معلّق** (بيقرا حركة 3 دقايق من غير انقطاع) بيتجاهل لحد ما يقرا "لا". وتقدر تخليه "متجاهل" من الداشبورد.
-- البورد بتفلتر القراية: لازم تثبت 300ms قبل ما تتحسب.
+- **During a lecture:** no motion for a full minute turns off lights and cooling while the door stays open; they return as soon as motion returns.
+- **Room closed:** any motion raises a security alert and turns the lights on; they turn off 30 s after the last motion.
+- **Stuck sensor:** continuous motion for 3 minutes is ignored until the sensor reads "no motion" again. It can also be disabled from the dashboard.
+- The board debounces the signal: motion must be stable for 300 ms before it counts.
 
-## التحكم اليدوي
+## Manual Control
 
-كل حمل في كل غرفة له 3 حالات: **تلقائي / تشغيل / إيقاف**. TEC والمراوح على ريليهات
-منفصلة (CH1/CH2 و CH3/CH4)، فتقدر تطفي الـ TEC لوحده وتسيب المراوح شغالة (فيه زرار
-جاهز لده). "رجّع الكل تلقائي" بيرجّع الغرفة للسيناريو. الحريق بيكسب على اليدوي في كل
-حاجة ما عدا البازر (عشان تقدر تسكّته).
+Each load in each room has three modes: **Auto / On / Off**. TEC and fans are on separate relays, so the TEC can be turned off alone while the fans keep running. "Reset all to Auto" returns the room to the scenario. Fire overrides manual control for everything except the buzzer (so it can be silenced).
 
-## الحريق على البورد
+## On-Board Fire Handling
 
-البورد بتنفذ إجراءات الحريق بنفسها فورًا، حتى لو الواي فاي أو الباك اند واقعين. للتجربة من
-غير نار: اكتب `f` (Classroom) أو `g` (Hall) في Serial Monitor، و`s` يطبع الحالة.
+The board executes the fire response on its own, immediately, even if Wi-Fi or the backend is down. To test without a real flame, type `f` (Classroom) or `g` (Hall 1) in the Serial Monitor; `s` prints the status.
 
-## الـ API (للتوثيق)
+## API Reference
 
-| Method | Path | الوظيفة |
+| Method | Path | Purpose |
 |---|---|---|
-| POST | /api/scenario/start | بدء السيناريو |
-| POST | /api/scenario/stop | إيقاف السيناريو |
-| POST | /api/rooms/{1,2}/override | `{"device":"tec","value":false}`، و `null` = تلقائي |
-| POST | /api/rooms/{1,2}/auto | رجوع الكل تلقائي |
-| POST | /api/all-off | كله يطفي والأبواب تتقفل |
+| POST | /api/scenario/start | Start the scenario |
+| POST | /api/scenario/stop | Stop the scenario |
+| POST | /api/rooms/{1,2}/override | `{"device":"tec","value":false}`; `null` = auto |
+| POST | /api/rooms/{1,2}/auto | Reset all loads to auto |
+| POST | /api/all-off | Turn everything off and close the doors |
 | PUT  | /api/rooms/{1,2}/schedule | `{"lectures":["...","..."]}` |
-| GET  | /api/state | الحالة الكاملة للداشبورد |
-| POST | /api/device/sync | بديل HTTP للـ MQTT (للاختبار بس) |
+| GET  | /api/state | Full state for the dashboard |
+| POST | /api/device/sync | HTTP fallback for MQTT (testing only) |
 
-كل الـ API موثقة تفاعليًا على `http://localhost:8000/docs`.
+Interactive API docs: `http://localhost:8000/docs`.

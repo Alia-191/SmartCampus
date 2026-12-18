@@ -1,11 +1,11 @@
 """
-بورد وهمية: بتستخدم لما الـ ESP32 مش متوصل، عشان تقدر تجرب السيناريو كله
-على اللابتوب. بتعمل نفس اللي البورد الحقيقية بتعمله: بتقرا الأوامر وبترجع
-حرارة/رطوبة/حركة/لهب. الحرارة بتتحسب بموديل بسيط:
-  * الـ TEC + المراوح مع بعض بيبردوا بسرعة
-  * TEC من غير مراوح تبريده ضعيف (الهوا البارد مش بيتوزع)
-  * المراوح لوحدها تقلب الهوا بس
-  * الناس في المحاضرة بيسخنوا الغرفة، والغرفة بتميل لحرارة الجو برا
+Virtual board: used when the ESP32 is not connected, so the whole scenario can be tested
+on the laptop. It does what the real board does: reads commands and returns
+temperature/humidity/motion/flame. Temperature uses a simple model:
+  * TEC + fans together cool quickly
+  * TEC without fans cools weakly (cold air is not distributed)
+  * fans alone only circulate the air
+  * people in a lecture heat the room, and the room drifts toward the outside temperature
 """
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ class SimRoom:
         self.motion = False
         self.fire = False
         self._motion_hold = 0.0
-        self.force_motion = None   # None = طبيعي، True = حد جوه، False = القاعة فاضية
+        self.force_motion = None   # None = normal, True = someone inside, False = hall is empty
 
     def step(self, dt: float, out: dict, occupied: bool, ambient: float) -> None:
         cool = 0.0
@@ -36,7 +36,7 @@ class SimRoom:
         self.temp = max(12.0, min(60.0, self.temp))
         self.hum += ((48.0 if out.get("tec") else 58.0) - self.hum) * 0.01 * dt
 
-        # حركة: في المحاضرة فيه ناس بيتحركوا، والباب مفتوح فيه دخول وخروج
+        # motion: during a lecture people move around; with the door open people come and go
         self._motion_hold -= dt
         if self._motion_hold <= 0:
             p = 0.85 if occupied else (0.35 if out.get("door") else 0.0)

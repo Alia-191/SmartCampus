@@ -1,29 +1,29 @@
 """
 SmartCampus Backend (FastAPI)
 =============================
-التشغيل:
+Running:
     pip install -r requirements.txt
     uvicorn main:app --host 0.0.0.0 --port 8000
 
-الداشبورد:   http://localhost:8000/
-الـ API:     http://localhost:8000/docs
+Dashboard:   http://localhost:8000/
+API:         http://localhost:8000/docs
 
-إزاي الأجزاء بتتكلم مع بعض:
-  * MQTT عن طريق Mosquitto (MQTT_HOST:1883). التوبيكات في mqtt_link.py:
-      smartcampus/classroom/<room_id>/sensor   البورد -> الباك اند (كل ثانية)
-      smartcampus/classroom/<room_id>/command  الباك اند -> البورد (عند التغيير + كل ثانية)
-      smartcampus/classroom/<room_id>/status   البورد -> الباك اند (حالة الريليهات الفعلية)
+How the parts communicate:
+  * MQTT via Mosquitto (MQTT_HOST:1883). Topics in mqtt_link.py:
+      smartcampus/classroom/<room_id>/sensor   board -> backend (every second)
+      smartcampus/classroom/<room_id>/command  backend -> board (on change + every second)
+      smartcampus/classroom/<room_id>/status   board -> backend (actual relay states)
     room_id: 1 = Classroom, 2 = Hall 1
-  * (لسه موجود للاختبار: POST /api/device/sync بنفس الفكرة عن طريق HTTP)
-  * الباك اند هو اللي بيشغّل السيناريو (الجدول + الثرموستات + اليدوي).
-  * الحريق بيتنفذ على البورد نفسها فورًا حتى لو الشبكة واقعة، والباك اند بيسجله.
-  * لو البورد مش متوصلة، الباك اند بيشغّل بورد وهمية (simulator.py) عشان تجرب.
+  * (still available for testing: POST /api/device/sync, same idea over HTTP)
+  * The backend runs the scenario (schedule + thermostat + manual control).
+  * Fire handling runs on the board itself immediately, even if the network is down; the backend logs it.
+  * If the board is not connected, the backend runs a virtual board (simulator.py) for testing.
 
-الإعدادات من متغيرات البيئة (أو عدّل القيم الافتراضية تحت):
+Settings come from environment variables (or edit the defaults below):
     DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD
-    MQTT_HOST (افتراضي localhost، لأن Mosquitto على نفس اللابتوب), MQTT_PORT (1883)
-    SIMULATE = off | on        (on: تبدأ بالمحاكاة شغالة. تقدر تشغلها وتقفلها من الداشبورد)
-    TIME_SCALE = 1              (للاختبار بس: 10 يعني السيناريو أسرع 10 مرات)
+    MQTT_HOST (default localhost, since Mosquitto runs on the same laptop), MQTT_PORT (1883)
+    SIMULATE = off | on        (on: start with the simulation running. It can be toggled from the dashboard)
+    TIME_SCALE = 1              (testing only: 10 means the scenario runs 10x faster)
 """
 from __future__ import annotations
 
@@ -46,7 +46,7 @@ from db import Database, as_float
 from mqtt_link import MqttLink, as_bool, as_num
 from simulator import Simulator
 
-# ------------------------------------------------------------------ إعدادات
+# ------------------------------------------------------------------ Settings
 DB_CONFIG = dict(
     host=os.getenv("DB_HOST", "localhost"),
     port=int(os.getenv("DB_PORT", "5432")),
@@ -58,8 +58,8 @@ MQTT_HOST = os.getenv("MQTT_HOST", "localhost")
 MQTT_PORT = int(os.getenv("MQTT_PORT", "1883"))
 SIMULATE = os.getenv("SIMULATE", "off").lower()
 TIME_SCALE = float(os.getenv("TIME_SCALE", "1"))
-DEVICE_TIMEOUT = 5.0          # ثواني من غير sync = البورد اعتُبرت offline
-READING_EVERY = 5.0           # تسجيل قراءات الحساسات في الداتا بيز
+DEVICE_TIMEOUT = 5.0          # seconds without sync = board considered offline
+READING_EVERY = 5.0           # log sensor readings to the database
 TICK = 0.2
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -71,7 +71,7 @@ def clock() -> float:
     return time.monotonic() * TIME_SCALE
 
 
-# ------------------------------------------------------------------ الحالة
+# ------------------------------------------------------------------ State
 class System:
     def __init__(self):
         self.lock = threading.RLock()
@@ -116,7 +116,7 @@ class System:
         self._last_cmd_t = 0.0
         self.mqtt = MqttLink(MQTT_HOST, MQTT_PORT, self.mqtt_sensor, self.mqtt_status, self.mqtt_device)
 
-    # -------------------------------------------------------------- مساعدات
+    # -------------------------------------------------------------- Helpers
     def emit(self, ch: Optional[int], kind: str, msg: str) -> None:
         self.events.appendleft({"ts": time.time(), "ch": ch, "kind": kind, "msg": msg})
         self.db.event(ch, kind, msg, self.run_id)
@@ -130,7 +130,7 @@ class System:
             return "device"
         return "sim" if self.sim_enabled else "offline"
 
-    # -------------------------------------------------------------- اللوب
+    # -------------------------------------------------------------- Loop
     def tick(self, dt: float) -> None:
         with self.lock:
             now = clock()
@@ -143,7 +143,7 @@ class System:
                           else ("Simulation mode on (virtual data)" if mode == "sim" else "No board connected"))
 
             if mode == "offline":
-                # مفيش بورد ومفيش محاكاة: مفيش قراءات خالص (الداشبورد بيعرض --)
+                # no board and no simulation: no readings at all (dashboard shows --)
                 for r in self.rooms.values():
                     if r.sensors.temp is not None or r.sensors.motion or r.sensors.fire or r.sensors.hum is not None:
                         r.sensors = Sensors()
@@ -196,7 +196,7 @@ class System:
                 self.db.command(ch, d, action, f"{r.phase}", src)
         self.prev_out[ch] = dict(out)
 
-    # -------------------------------------------------------------- أوامر
+    # -------------------------------------------------------------- Commands
     def start(self) -> None:
         with self.lock:
             if self.running:
@@ -261,7 +261,7 @@ class System:
         with self.lock:
             if d.get("online") is False or str(d.get("online")).lower() == "false":
                 if self.device_online():
-                    self.last_sync = -1e9   # Last Will: البورد فصلت
+                    self.last_sync = -1e9   # Last Will: board disconnected
             else:
                 self.device_info = {k: d.get(k) for k in ("mac", "ip", "rssi", "uptime", "fw")}
 
@@ -275,7 +275,7 @@ class System:
                     self.rooms[room.ch].sensors = Sensors(
                         temp=room.temp, hum=room.hum, motion=room.motion,
                         fire=room.fire, flame_raw=room.flame_raw)
-            # نحسب على طول عشان الرد يكون بأحدث حالة
+            # compute immediately so the response reflects the latest state
             now = clock()
             for ch, r in self.rooms.items():
                 self._log_changes(ch, r, r.step(now))
@@ -328,7 +328,7 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], all
 
 @app.middleware("http")
 async def no_cache_pages(request, call_next):
-    """المتصفح ميحتفظش بنسخة قديمة من الداشبورد بعد أي تحديث."""
+    """Prevent the browser from caching an old copy of the dashboard after any update."""
     response = await call_next(request)
     path = request.url.path
     if path == "/" or path.endswith(".html") or path.startswith("/api/"):
@@ -369,7 +369,7 @@ class DeviceSync(BaseModel):
 
 class OverrideIn(BaseModel):
     device: str
-    value: Optional[bool] = None      # null = رجّعه تلقائي
+    value: Optional[bool] = None      # null = set back to auto
 
 
 class ScheduleIn(BaseModel):
@@ -385,7 +385,7 @@ class TempIn(BaseModel):
 
 
 class MotionIn(BaseModel):
-    mode: Optional[bool] = None   # null = طبيعي، true = حد جوه، false = فاضية
+    mode: Optional[bool] = None   # null = normal, true = someone inside, false = empty
 
 
 def _room(ch: int) -> RoomController:
@@ -460,9 +460,9 @@ def api_auto(ch: int):
 
 @app.post("/api/all-off")
 def api_all_off():
-    """زرار الطوارئ: كل الأحمال تطفي والأبواب تتقفل (يدوي، لحد ما ترجعهم تلقائي)."""
+    """Emergency button: all loads off and doors closed (manual, until set back to auto)."""
     with sys_.lock:
-        # يوقف السيناريو كمان، وإلا الخطوة الجاية كانت بترجّع الباب والنور Auto وتفتحهم تاني
+        # also stop the scenario; otherwise the next step would set door and lights back to Auto and reopen them
         if sys_.running:
             sys_.stop("stopped")
             sys_.emit(None, "scenario", "Scenario stopped by All off")
@@ -494,7 +494,7 @@ class FireEnabledIn(BaseModel):
 
 @app.post("/api/fire-enabled")
 def api_fire_enabled(body: FireEnabledIn):
-    """تشغيل/إيقاف نظام الحريق في الغرفتين (الباك اند + البورد)."""
+    """Enable/disable the fire system in both rooms (backend + board)."""
     with sys_.lock:
         for r in sys_.rooms.values():
             r.fire_enabled = body.enabled
@@ -521,7 +521,7 @@ class SimEnableIn(BaseModel):
 
 @app.post("/api/sim/enable")
 def api_sim_enable(body: SimEnableIn):
-    """تشغيل/إيقاف المحاكاة (بورد وهمية). بتشتغل بس لو البورد الحقيقية مش متوصلة."""
+    """Enable/disable the simulation (virtual board). Only active when the real board is not connected."""
     with sys_.lock:
         sys_.sim_enabled = body.on
         sys_.sim = Simulator()

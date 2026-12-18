@@ -1,7 +1,7 @@
 """
-طبقة الداتا بيز. الكتابة بتحصل في thread لوحده عشان لو PostgreSQL وقع أو بطيء
-التحكم في الغرف ميقفش. لو الداتا بيز مش شغالة، السيستم بيكمل بالقيم الافتراضية
-وبيحاول يتصل تاني كل 10 ثواني.
+Database layer. Writes happen in a separate thread so that if PostgreSQL is down or slow,
+room control doesn't stall. If the database is unavailable, the system continues with default values
+and retries the connection every 10 seconds.
 """
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ class Database:
         self.device_ids: dict[int, int] = {}   # hw_channel -> device_id
         threading.Thread(target=self._writer, daemon=True, name="db-writer").start()
 
-    # ------------------------------------------------------------ اتصال
+    # ------------------------------------------------------------ Connection
     def _connect(self):
         if self._conn is not None and not self._conn.closed:
             return self._conn
@@ -50,7 +50,7 @@ class Database:
         self._conn = None
 
     def query(self, sql: str, params: tuple = ()) -> list[tuple]:
-        """قراءة متزامنة (بتستخدم في البداية وفي الـ endpoints)."""
+        """Synchronous read (used at startup and in the endpoints)."""
         try:
             with self._connect().cursor() as cur:
                 cur.execute(sql, params)
@@ -60,7 +60,7 @@ class Database:
             return []
 
     def execute(self, sql: str, params: tuple = ()) -> None:
-        """كتابة في الخلفية."""
+        """Background write."""
         try:
             self._q.put_nowait((sql, params))
         except queue.Full:
@@ -79,7 +79,7 @@ class Database:
                     if attempt == 0:
                         time.sleep(0.2)
             if not self.ok:
-                # الداتا بيز واقعة: نفضّي الطابور ونستنى قبل المحاولة الجاية
+                # database is down: drain the queue and wait before the next attempt
                 while not self._q.empty():
                     try:
                         self._q.get_nowait()
@@ -87,7 +87,7 @@ class Database:
                         break
                 time.sleep(10)
 
-    # ------------------------------------------------------------ قراءات البداية
+    # ------------------------------------------------------------ Startup reads
     def load_rooms(self) -> dict[int, str]:
         rows = self.query("SELECT r.hw_channel, r.room_id, r.room_name, "
                           "(SELECT MIN(device_id) FROM iot_devices d WHERE d.room_id = r.room_id) "
@@ -128,7 +128,7 @@ class Database:
                           "ORDER BY e.event_id DESC LIMIT %s", (limit,))
         return [{"ts": ts.timestamp(), "ch": ch, "kind": k, "msg": m} for ts, ch, k, m in rows]
 
-    # ------------------------------------------------------------ كتابات
+    # ------------------------------------------------------------ Writes
     def start_run(self, mode: str) -> Optional[int]:
         rows = self.query("INSERT INTO scenario_runs (mode) VALUES (%s) RETURNING run_id", (mode,))
         return rows[0][0] if rows else None

@@ -1,8 +1,8 @@
 /*
  * =====================================================================
- *  SmartCampus Automation — ESP32-S3-N16R8 (غرفتين: Classroom + Hall)
+ *  SmartCampus Automation — ESP32-S3-N16R8 (two rooms: Classroom + Hall)
  * =====================================================================
- *  البنات مطابقة لـ SmartCampus_WiFi.ino ورسمة التوصيل (REV v2.1):
+ *  Pins match SmartCampus_WiFi.ino and the wiring diagram (REV v2.1):
  *
  *   Relay HW-281 (Active-LOW)        |  Sensors
  *   CH1 IN1 GPIO1  -> TEC2 Hall      |  DHT22 #1  GPIO5  (Classroom)
@@ -14,22 +14,22 @@
  *   Buzzer 1 GPIO7, Buzzer 2 GPIO21  |  RGB status GPIO48, BOOT GPIO0
  *   Door 1 SG90 GPIO15, Door 2 SG90 GPIO47
  *
- *  ⚠ متستخدمش GPIO19/20 (USB) ولا GPIO35-37 (PSRAM) ولا الـ strapping pins.
+ *  ⚠ Do not use GPIO19/20 (USB), GPIO35-37 (PSRAM) or the strapping pins.
  *
- *  إزاي بيشتغل:
- *   * MQTT عن طريق Mosquitto على اللابتوب (192.168.137.1:1883):
- *       smartcampus/classroom/<id>/sensor   ← البورد بتبعت القراءات كل ثانية (وفورًا لو حصل تغيير)
- *       smartcampus/classroom/<id>/command  → الباك اند بيبعت الحالة المطلوبة لكل حمل
- *       smartcampus/classroom/<id>/status   ← البورد بتبعت حالة الريليهات الفعلية (retained)
+ *  How it works:
+ *   * MQTT via Mosquitto on the laptop (192.168.137.1:1883):
+ *       smartcampus/classroom/<id>/sensor   ← board sends readings every second (and immediately on change)
+ *       smartcampus/classroom/<id>/command  → backend sends the desired state for each load
+ *       smartcampus/classroom/<id>/status   ← board sends the actual relay states (retained)
  *       smartcampus/device/status           ← online/offline (Last Will)
  *     id: 1 = Classroom, 2 = Hall
- *     الـ MQTT شغال في Task لوحده على Core 0 عشان الأبواب والحريق
- *     ميتأثروش لو الشبكة بطيئة.
- *   * الحريق بيتنفذ هنا محليًا وفورًا، حتى لو الواي فاي أو الباك اند واقعين:
- *       TEC + المراوح OFF، الباب يفتح، الأنوار ON، بازر الغرفة ON.
- *   * لو الباك اند مش بيرد، الأحمال بتفضل على آخر حالة وصلت.
+ *     MQTT runs in its own task on Core 0 so doors and fire handling
+ *     are not affected if the network is slow.
+ *   * Fire handling runs here locally and immediately, even if WiFi or the backend is down:
+ *       TEC + fans OFF, door opens, lights ON, room buzzer ON.
+ *   * If the backend does not respond, loads stay at the last received state.
  *
- *  المكتبات (Arduino Library Manager):
+ *  Libraries (Arduino Library Manager):
  *   - ESP32Servo (Kevin Harrington)
  *   - DHT sensor library (Adafruit) + Adafruit Unified Sensor
  *   - ArduinoJson (Benoit Blanchon) v7
@@ -48,9 +48,9 @@
 #include <esp_system.h>
 #include <Preferences.h>
 
-// الطباعة لازم تطلع على بورت UART اليمين دايمًا. لو "USB CDC On Boot" متعمله Enabled
-// بالغلط، Serial بيروح على الـ USB الداخلي (اللي إحنا بنقفله عشان GPIO20 = FAN2)
-// فمكانش هيظهر أي حاجة بعد سطور البوت. ده بيجبره على UART0 في الحالتين.
+// Output must always go to the right-hand UART port. If "USB CDC On Boot" is set to Enabled
+// by mistake, Serial goes to the internal USB (which we disable because GPIO20 = FAN2)
+// so nothing would appear after the boot lines. This forces UART0 in both cases.
 #if defined(ARDUINO_USB_CDC_ON_BOOT) && ARDUINO_USB_CDC_ON_BOOT
   #warning "USB CDC On Boot is Enabled: set it to Disabled in Tools. Logging is forced to UART0 (Serial0)."
   #undef Serial
@@ -58,18 +58,18 @@
 #endif
 
 // ===================== WI-FI + MQTT =====================
-constexpr const char* WIFI_SSID     = "DESKTOP";         // هوت سبوت اللابتوب
+constexpr const char* WIFI_SSID     = "DESKTOP";         // laptop hotspot
 constexpr const char* WIFI_PASS     = "YOUR_WIFI_PASSWORD";
-constexpr const char* MQTT_SERVER   = "192.168.137.1";   // IP اللابتوب اللي عليه Mosquitto
+constexpr const char* MQTT_SERVER   = "192.168.137.1";   // IP of the laptop running Mosquitto
 constexpr int         MQTT_PORT     = 1883;
-constexpr const char* MQTT_USER     = "";                // لو Mosquitto فيه يوزر وباسورد اكتبهم هنا
+constexpr const char* MQTT_USER     = "";                // if Mosquitto has a username and password, put them here
 constexpr const char* MQTT_PASS     = "";
 constexpr const char* FW_VERSION    = "automation-2.0-mqtt";
 
-// ===================== PINS (التوصيل الجديد) =====================
+// ===================== PINS (new wiring) =====================
 // Relay: CH1=GPIO1 TEC Hall | CH2=GPIO2 TEC Classroom | CH3=42 FAN Classroom | CH4=41 FAN Hall | CH5=40 LED Classroom | CH6=39 LED Hall
 // Classroom: Flame 4, DHT 5, RCWL 6, Buzzer 7, Servo 15
-// Hall:      DHT 12, Flame 8 (⚠ مش 13: 13 على ADC2 ومبيقراش صح والواي فاي شغال), RCWL 14, Servo 47, Buzzer 21
+// Hall:      DHT 12, Flame 8 (⚠ not 13: 13 is on ADC2 and doesn't read correctly while WiFi is on), RCWL 14, Servo 47, Buzzer 21
 constexpr uint8_t RELAY_TEC1_PIN = 2;
 constexpr uint8_t RELAY_TEC2_PIN = 1;
 constexpr uint8_t RELAY_FAN1_PIN = 42;
@@ -93,32 +93,32 @@ constexpr uint8_t BOOT_BTN_PIN   = 0;
 constexpr uint8_t RELAY_ON  = LOW;
 constexpr uint8_t RELAY_OFF = HIGH;
 constexpr uint8_t BUZZER_ON = HIGH, BUZZER_OFF = LOW;
-// حساس اللهب: نفس فكرة الكود القديم اللي كان شغال (baseline بيتحرك ببطء مع إضاءة الأوضة)
-// نار = القراية بعدت عن الـ baseline بأكتر من FLAME_DELTA (في أي اتجاه)
-//       أو نزلت تحت FLAME_THRESHOLD (لهب قريب جدًا).
-// للمعايرة: اكتب p في الـ Serial Monitor يطبع AO و baseline كل ربع ثانية.
-constexpr int   FLAME_DELTA       = 100;    // زي الكود القديم. لو فيه إنذار غلط كبّرها (150-250)
-constexpr int   FLAME_THRESHOLD   = 1500;   // AO <= 1500 => نار أكيد مهما كان الـ baseline
-constexpr uint8_t FLAME_DEBOUNCE  = 2;      // قرايتين ورا بعض (100ms) = نار
-constexpr uint8_t FLAME_CLEAR     = 8;      // 8 قرايات طبيعي ورا بعض (~0.4s) = اللهب اختفى (عشان رعشة اللهب متقطعش الصوت)
+// Flame sensor: same approach as the old working code (baseline drifts slowly with room lighting)
+// fire = reading deviates from the baseline by more than FLAME_DELTA (in either direction)
+//       or drops below FLAME_THRESHOLD (flame very close).
+// For calibration: type p in the Serial Monitor to print AO and baseline every quarter second.
+constexpr int   FLAME_DELTA       = 100;    // same as the old code. If there are false alarms, increase it (150-250)
+constexpr int   FLAME_THRESHOLD   = 1500;   // AO <= 1500 => definitely fire regardless of baseline
+constexpr uint8_t FLAME_DEBOUNCE  = 2;      // two consecutive readings (100ms) = fire
+constexpr uint8_t FLAME_CLEAR     = 8;      // 8 consecutive normal readings (~0.4s) = flame gone (so flame flicker doesn't interrupt the sound)
 constexpr float FLAME_BASE_ALPHA  = 0.01f;
 constexpr unsigned long FIRE_HOLD_MS = 0;
-// حماية من "حريق متعلّق": لو الإنذار شغال والقراية ثابتة (مش بترعش زي اللهب) لمدة FLAME_STUCK_MS
-// يبقى ده تغيير في مستوى الإضاءة/الجهد (توصيل USB، الأنوار ولّعت، ريليه اشتغل) مش نار:
-// البورد بتتعلم baseline جديد وتلغي الإنذار. اللهب الحقيقي بيرعش فمبيتأثرش.
-constexpr int   FLAME_STABLE_BAND = 40;     // فرق أقل من كده بين أعلى وأقل قراية = ثابتة
+// "Stuck fire" protection: if the alarm is on and the reading is steady (not flickering like a flame) for FLAME_STUCK_MS
+// it is a change in light/voltage level (USB plugged in, lights turned on, relay switched), not fire:
+// the board learns a new baseline and cancels the alarm. A real flame flickers, so it is unaffected.
+constexpr int   FLAME_STABLE_BAND = 40;     // max-min reading difference below this = steady
 constexpr unsigned long FLAME_STUCK_MS = 6000;
-constexpr unsigned long FLAME_CALIB_MS = 5000; // معايرة الـ baseline بعد الإقلاع (متوسط مش قراية واحدة)      // الإنذار يقف أول ما اللهب يختفي (مفيش مدة زيادة)
-constexpr unsigned long ALARM_ON_MS  = 500;    // صوت مستمر طول ما اللهب موجود
-constexpr unsigned long ALARM_OFF_MS = 0;  // سرعة متابعة الـ baseline (زي القديم 0.98/0.02)
+constexpr unsigned long FLAME_CALIB_MS = 5000; // baseline calibration after boot (average, not a single reading)      // alarm stops as soon as the flame disappears (no extra duration)
+constexpr unsigned long ALARM_ON_MS  = 500;    // continuous sound while the flame is present
+constexpr unsigned long ALARM_OFF_MS = 0;  // baseline tracking speed (same as old 0.98/0.02)
 constexpr int   DOOR_CLOSED_ANGLE = 0;
 constexpr int   DOOR_OPEN_ANGLE   = 90;
 constexpr unsigned long DOOR_STEP_MS   = 10;
 constexpr unsigned long DHT_MS         = 2500;
 constexpr unsigned long FLAME_MS       = 50;
 constexpr unsigned long MOTION_MS      = 100;
-constexpr uint8_t MOTION_CONFIRM       = 3;     // 3 قرايات ورا بعض = تغيير حقيقي
-constexpr unsigned long BACKEND_LOST_MS = 5000;   // مفيش command من الباك اند 5 ثواني = الباك اند واقع
+constexpr uint8_t MOTION_CONFIRM       = 3;     // 3 consecutive readings = real change
+constexpr unsigned long BACKEND_LOST_MS = 5000;   // no command from the backend for 5 seconds = backend down
 constexpr unsigned long SENSOR_PUB_MS   = 1000;
 constexpr unsigned long STATUS_PUB_MS   = 5000;
 
@@ -135,17 +135,17 @@ struct Room {
   bool motion;
   int flameRaw;
   uint8_t flameHits, flameClears;
-  float flameBase;                      // الـ baseline المتحرك (-1 = لسه)
-  bool fire;                            // حالة الحريق (طول ما اللهب موجود)
-  bool flameNow;                        // اللهب ظاهر دلوقتي فعلًا
+  float flameBase;                      // moving baseline (-1 = not yet)
+  bool fire;                            // fire state (while the flame is present)
+  bool flameNow;                        // flame currently detected
   unsigned long fireHoldUntil;
-  int stMin, stMax;                     // أعلى/أقل قراية في نافذة الثبات
-  unsigned long stSince;                // بداية نافذة الثبات
-  bool buzLevel;                        // حالة رجل البازر الفعلية (للنغمة المتقطعة)
+  int stMin, stMax;                     // max/min reading in the stability window
+  unsigned long stSince;                // start of the stability window
+  bool buzLevel;                        // actual buzzer pin level (for the intermittent tone)
   // desired (from backend) and applied outputs
-  bool wTec, wFan, wLed, wDoor, wBuz;   // اللي الباك اند عايزه
-  bool backendFireAck;                  // الباك اند شاف الحريق (يقدر يسكّت البازر)
-  bool tec, fan, led, door, buz;        // المطبّق فعلًا
+  bool wTec, wFan, wLed, wDoor, wBuz;   // what the backend wants
+  bool backendFireAck;                  // backend has seen the fire (may silence the buzzer)
+  bool tec, fan, led, door, buz;        // actually applied
 };
 
 Room rooms[2] = {
@@ -158,7 +158,7 @@ DHT dht2(DHT2_PIN, DHT22);
 WebServer server(80);
 WiFiClient netClient;
 PubSubClient mqtt(netClient);
-volatile bool mqttUp = false;   // بيتقري من الـ loop على Core 1 (PubSubClient نفسه بيتلمس من الـ Task بس)
+volatile bool mqttUp = false;   // read from the loop on Core 1 (PubSubClient itself is only touched from the task)
 
 portMUX_TYPE stateMux = portMUX_INITIALIZER_UNLOCKED;
 volatile unsigned long lastBackendOkMs = 0;
@@ -171,12 +171,12 @@ void applyRoom(Room& r, uint8_t idx) {
   bool tec, fan, led, door, buz;
   portENTER_CRITICAL(&stateMux);
   tec = r.wTec; fan = r.wFan; led = r.wLed; door = r.wDoor; buz = r.wBuz;
-  if (tec && !fan) tec = false;            // حماية: التيك ميشتغلش أبدًا من غير المراوح
+  if (tec && !fan) tec = false;            // protection: the TEC never runs without the fans
   bool ack = r.backendFireAck;
   portEXIT_CRITICAL(&stateMux);
 
   (void)ack;
-  if (r.fire) {                 // أمان محلي: الحريق بيكسب على أي أمر، والبازر مبيتسكتش طول الحريق
+  if (r.fire) {                 // local safety: fire overrides any command, and the buzzer is not silenced during a fire
     tec = false; fan = false; door = true; led = true; buz = true;
   }
 
@@ -184,7 +184,7 @@ void applyRoom(Room& r, uint8_t idx) {
   if (fan != r.fan)  { r.fan = fan;  relay(r.fanPin, fan);  Serial.printf("[%s] FANS -> %s\n", r.name, fan ? "ON" : "OFF"); }
   if (led != r.led)  { r.led = led;  relay(r.ledPin, led);  Serial.printf("[%s] LED  -> %s\n", r.name, led ? "ON" : "OFF"); }
   if (buz != r.buz)  { r.buz = buz;  Serial.printf("[%s] BUZZ -> %s\n", r.name, buz ? (r.fire ? "ALARM" : "ON") : "OFF"); }
-  // البازر: في الحريق نغمة إنذار متقطعة طول الوقت، وفي اليدوي صوت مستمر
+  // buzzer: intermittent alarm tone during fire, continuous sound in manual mode
   bool level = r.buz && (!r.fire || (millis() % (ALARM_ON_MS + ALARM_OFF_MS)) < ALARM_ON_MS);
   if (level != r.buzLevel) { r.buzLevel = level; digitalWrite(r.buzPin, level ? BUZZER_ON : BUZZER_OFF); }
   if (door != r.door) {
@@ -198,7 +198,7 @@ void stepDoors(unsigned long now) {
   for (auto& r : rooms) {
     if (r.doorAngle == r.doorTarget || now - r.lastStep < DOOR_STEP_MS) continue;
     r.lastStep = now;
-    // في الحريق الباب يفتح على طول من غير تدريج
+    // during a fire the door opens immediately without ramping
     if (r.fire) r.doorAngle = r.doorTarget;
     else r.doorAngle += (r.doorTarget > r.doorAngle) ? 1 : -1;
     r.servo.write(r.doorAngle);
@@ -206,7 +206,7 @@ void stepDoors(unsigned long now) {
 }
 
 // ===================== SENSORS =====================
-bool fakeFire[2] = { false, false };   // حريق تجريبي من السيريال (f / g)
+bool fakeFire[2] = { false, false };   // test fire from serial (f / g)
 unsigned long lastDht = 0, lastFlame = 0, lastMotion = 0;
 
 void pollDht(unsigned long now) {
@@ -219,9 +219,9 @@ void pollDht(unsigned long now) {
   }
 }
 
-bool flameTrace = false;               // p في السيريال: طباعة مستمرة للمعايرة
+bool flameTrace = false;               // p on serial: continuous printing for calibration
 unsigned long lastFlameTrace = 0;
-int flameMin[2] = { 4095, 4095 };      // أقل قراية من آخر سطر اتطبع
+int flameMin[2] = { 4095, 4095 };      // lowest reading since the last printed line
 
 void flameRelearn(Room& r, const char* why) {
   r.flameBase = r.flameRaw;
@@ -231,14 +231,14 @@ void flameRelearn(Room& r, const char* why) {
   Serial.printf("[%s] flame baseline re-learned = %d (%s)\n", r.name, r.flameRaw, why);
 }
 
-bool fireEnabled = true;               // x في السيريال أو زرار BOOT: تشغيل/إيقاف نظام الحريق
-volatile int8_t backendFireEn = -1;    // آخر قيمة fire_enabled جت من الداشبورد (-1 = لسه)
+bool fireEnabled = true;               // x on serial or BOOT button: enable/disable the fire system
+volatile int8_t backendFireEn = -1;    // last fire_enabled value received from the dashboard (-1 = not yet)
 int8_t appliedBackendFireEn = -1;
 
-// ===================== حفظ الحالة (NVS) =====================
-// البورد بتحفظ آخر حالة في الفلاش، ولما الباور ترجع بتكمّل منها بدل ما تبدأ من الصفر:
-// نظام الحريق ON/OFF + آخر أوامر الأحمال (تكييف/مراوح/نور/باب/بازر) + الـ baseline بتاع اللهب.
-// الكتابة بتحصل بس لما حاجة تتغير (عشان نحافظ على الفلاش). الحريق نفسه مبيتحفظش: بيتقاس من الحساس من جديد.
+// ===================== State persistence (NVS) =====================
+// The board saves its last state to flash and resumes from it when power returns instead of starting from scratch:
+// fire system ON/OFF + last load commands (AC/fans/light/door/buzzer) + the flame baseline.
+// Writes happen only when something changes (to preserve flash). The fire state itself is not saved: it is re-measured from the sensor.
 Preferences prefs;
 uint8_t savedOut[2] = { 0xFF, 0xFF };
 float savedBase[2] = { -1, -1 };
@@ -271,9 +271,9 @@ void loadState() {
 }
 
 void saveStateIfChanged(unsigned long now) {
-  if (now - lastSaveCheck < 2000) return;    // بنشيّك كل ثانيتين بس
+  if (now - lastSaveCheck < 2000) return;    // check only every two seconds
   lastSaveCheck = now;
-  if (now < FLAME_CALIB_MS) return;          // استنى البورد تستقر بعد الإقلاع
+  if (now < FLAME_CALIB_MS) return;          // wait for the board to settle after boot
   bool dirty = fireEnabled != savedFireEn;
   uint8_t out[2];
   portENTER_CRITICAL(&stateMux);
@@ -281,7 +281,7 @@ void saveStateIfChanged(unsigned long now) {
   portEXIT_CRITICAL(&stateMux);
   for (uint8_t i = 0; i < 2; i++) {
     if (out[i] != savedOut[i]) dirty = true;
-    if (fabsf(rooms[i].flameBase - savedBase[i]) > 30 && !rooms[i].flameNow) dirty = true;  // الـ baseline اتحرك فعلًا
+    if (fabsf(rooms[i].flameBase - savedBase[i]) > 30 && !rooms[i].flameNow) dirty = true;  // baseline has actually moved
   }
   if (!dirty) return;
   prefs.begin("smartcampus", false);
@@ -315,7 +315,7 @@ void pollBootButton(unsigned long now) {
   bool v = digitalRead(BOOT_BTN_PIN);
   if (v != last && now - lastChange > 50) {
     lastChange = now; last = v;
-    if (v == LOW) setFireEnabled(!fireEnabled);   // ضغطة على BOOT = عكس الحالة
+    if (v == LOW) setFireEnabled(!fireEnabled);   // BOOT press = toggle state
   }
 }
 
@@ -327,20 +327,20 @@ void pollFlame(unsigned long now) {
     r.flameRaw = analogRead(r.flamePin);
     if (r.flameRaw < flameMin[i]) flameMin[i] = r.flameRaw;
 
-    // معايرة أول ما البورد تقوم: متوسط القرايات لمدة FLAME_CALIB_MS (مفيش إنذار في الوقت ده)
+    // calibration at boot: average readings over FLAME_CALIB_MS (no alarm during this time)
     if (now < FLAME_CALIB_MS) {
       r.flameBase = r.flameBase < 0 ? r.flameRaw : r.flameBase * 0.8f + r.flameRaw * 0.2f;
       continue;
     }
     if (r.flameBase < 0) r.flameBase = r.flameRaw;
     if (fakeFire[i]) continue;
-    if (!fireEnabled) continue;           // النظام مقفول: بنقرا الحساس بس من غير إنذار
+    if (!fireEnabled) continue;           // system disabled: read the sensor only, no alarm
 
-    // اللهب بيـ"نزّل" قراية AO بس. لو القراية طلعت لفوق (الجهد زاد لما وصلتي USB، أو الأوضة ضلمت)
-    // ده مش حريق: الـ baseline يطلع معاها على طول.
+    // A flame only "lowers" the AO reading. If the reading goes up (voltage rose when USB was plugged in, or the room got dark)
+    // it is not a fire: the baseline follows it up immediately.
     int drop = (int)r.flameBase - r.flameRaw;
     if (drop < 0 && !r.flameNow) r.flameBase = r.flameRaw;
-    // الحد المطلق يشتغل بس لو القراية العادية أعلى منه بوضوح (لو الحساس أصلًا بيقرا واطي، ميعلّقش)
+    // the absolute threshold applies only if the normal reading is clearly above it (if the sensor normally reads low, it won't latch)
     bool absHot = r.flameRaw <= FLAME_THRESHOLD && r.flameBase > FLAME_THRESHOLD + FLAME_DELTA;
     bool hot = drop > FLAME_DELTA || absHot;
 
@@ -367,11 +367,11 @@ void pollFlame(unsigned long now) {
         }
       } else r.flameClears = 0;
 
-      // حماية من التعليق: قراية ثابتة لمدة طويلة = مش لهب
+      // stuck protection: a steady reading for a long time = not a flame
       if (r.flameNow) {
         if (r.flameRaw < r.stMin) r.stMin = r.flameRaw;
         if (r.flameRaw > r.stMax) r.stMax = r.flameRaw;
-        if (r.stMax - r.stMin > FLAME_STABLE_BAND) {        // بترعش = لهب حقيقي، ابدأ النافذة من جديد
+        if (r.stMax - r.stMin > FLAME_STABLE_BAND) {        // flickering = real flame, restart the window
           r.stMin = r.stMax = r.flameRaw; r.stSince = now;
         }
       }
@@ -394,8 +394,8 @@ void pollFlame(unsigned long now) {
 void pollMotion(unsigned long now) {
   if (now - lastMotion < MOTION_MS) return;
   lastMotion = now;
-  // فلتر: لازم القراية تثبت 3 مرات ورا بعض (300ms) قبل ما تتغير،
-  // عشان النبضات الغلط من طقطقة الريليهات أو الواي فاي متتحسبش حركة
+  // filter: the reading must be stable 3 times in a row (300ms) before it changes,
+  // so false pulses from relay clicks or WiFi are not counted as motion
   static uint8_t same[2] = { 0, 0 };
   for (uint8_t i = 0; i < 2; i++) {
     Room& r = rooms[i];
@@ -408,8 +408,8 @@ void pollMotion(unsigned long now) {
 // ===================== MQTT (Core 0 task) =====================
 const char* onOff(bool v) { return v ? "ON" : "OFF"; }
 
-// command من الباك اند: {"tec":1,"fan":1,"light":1,"door":1,"buzzer":0,"fire":0}
-// أو الشكل القديم: {"target":"light","action":"ON"}  (targets: tec fan light door door_lock buzzer)
+// command from the backend: {"tec":1,"fan":1,"light":1,"door":1,"buzzer":0,"fire":0}
+// or the legacy format: {"target":"light","action":"ON"}  (targets: tec fan light door door_lock buzzer)
 void onMqttMessage(char* topic, byte* payload, unsigned int len) {
   int ch = 0;
   if (sscanf(topic, "smartcampus/classroom/%d/command", &ch) != 1 || ch < 1 || ch > 2) return;
@@ -502,10 +502,10 @@ void mqttTask(void*) {
           mqtt.subscribe("smartcampus/classroom/1/command");
           mqtt.subscribe("smartcampus/classroom/2/command");
           publishDevice();
-          prevOut[0] = prevOut[1] = 255;   // ابعت الحالة من جديد
+          prevOut[0] = prevOut[1] = 255;   // resend the state
           lastSensor = 0;
         } else {
-          Serial.printf("failed rc=%d (Mosquitto شغال؟ listener 1883 + allow_anonymous؟ الفايروول؟)\n", mqtt.state());
+          Serial.printf("failed rc=%d (Is Mosquitto running? listener 1883 + allow_anonymous? firewall?)\n", mqtt.state());
         }
       }
       vTaskDelay(pdMS_TO_TICKS(200));
@@ -533,9 +533,9 @@ void mqttTask(void*) {
 }
 
 // ===================== LOCAL HTTP (debug / test) =====================
-//  GET http://<ip>/api/status            قراءات وحالة كل حاجة
-//  GET http://<ip>/api/set?tec1=0&fan1=1 أوامر يدوية مباشرة (للاختبار من غير باك اند؛
-//                                         لو الباك اند متوصل هيرجّع حالته في الـ sync الجاي)
+//  GET http://<ip>/api/status            readings and state of everything
+//  GET http://<ip>/api/set?tec1=0&fan1=1 direct manual commands (for testing without the backend;
+//                                         if the backend is connected it will restore its state on the next sync)
 void handleStatus() {
   JsonDocument d;
   d["backend"] = backendEverOk && (millis() - lastBackendOkMs < BACKEND_LOST_MS);
@@ -586,16 +586,16 @@ void updateRgb(unsigned long now) {
   lastRgb = now;
   bool blinkFast = (now / 150) % 2, blinkSlow = (now / 400) % 2;
   bool backendOk = backendEverOk && (now - lastBackendOkMs < BACKEND_LOST_MS);
-  if (rooms[0].fire || rooms[1].fire)        rgb(255, 0, 0, blinkFast ? 120 : 0);        // حريق: أحمر سريع
-  else if (WiFi.status() != WL_CONNECTED)    rgb(0, 80, 255, blinkSlow ? 95 : 0);        // بيدور على الواي فاي
-  else if (!mqttUp)                          rgb(255, 0, 180, blinkSlow ? 90 : 0);       // واي فاي تمام والـ Mosquitto مش بيرد
-  else if (!backendOk)                       rgb(255, 120, 0, blinkSlow ? 90 : 0);       // الـ broker تمام والباك اند مش شغال
-  else if (rooms[0].tec || rooms[1].tec) {                                               // تبريد
+  if (rooms[0].fire || rooms[1].fire)        rgb(255, 0, 0, blinkFast ? 120 : 0);        // fire: fast red
+  else if (WiFi.status() != WL_CONNECTED)    rgb(0, 80, 255, blinkSlow ? 95 : 0);        // searching for WiFi
+  else if (!mqttUp)                          rgb(255, 0, 180, blinkSlow ? 90 : 0);       // WiFi OK but Mosquitto not responding
+  else if (!backendOk)                       rgb(255, 120, 0, blinkSlow ? 90 : 0);       // broker OK but backend not running
+  else if (rooms[0].tec || rooms[1].tec) {                                               // cooling
     float w = 0.5f - 0.5f * cosf((now % 2000) / 2000.0f * 2 * PI);
     rgb(0, 220, 255, 18 + 77 * w);
   }
-  else if (rooms[0].motion || rooms[1].motion) rgb(185, 0, 255, 80);                    // حركة
-  else                                         rgb(0, 230, 70, 65);                      // جاهز
+  else if (rooms[0].motion || rooms[1].motion) rgb(185, 0, 255, 80);                    // motion
+  else                                         rgb(0, 230, 70, 65);                      // ready
 }
 
 // ===================== WI-FI =====================
@@ -626,7 +626,7 @@ void handleWifi(unsigned long now) {
 }
 
 // ===================== SERIAL TEST COMMANDS =====================
-//  c = إعادة معايرة حساسات اللهب ومسح الحريق | s = طباعة الحالة | p = طباعة قرايات اللهب باستمرار (معايرة) | f/g = محاكاة حريق في الغرفة 1/2 (toggle) للاختبار من غير نار حقيقية
+//  c = recalibrate flame sensors and clear fire | s = print status | p = continuously print flame readings (calibration) | f/g = simulate fire in room 1/2 (toggle) for testing without real fire
 void handleSerial() {
   while (Serial.available()) {
     char c = Serial.read();
@@ -653,7 +653,7 @@ void handleSerial() {
 
 // ===================== SETUP / LOOP =====================
 void setup() {
-  // أول حاجة خالص: البازر والريليهات OFF، عشان بعد ما الباور تفصل وترجع ميزمرش/يطقطق وهو بيقوم
+  // very first thing: buzzer and relays OFF, so it doesn't beep/click while booting after a power loss
   for (auto& r : rooms) {
     digitalWrite(r.buzPin, BUZZER_OFF); pinMode(r.buzPin, OUTPUT);
     digitalWrite(r.tecPin, RELAY_OFF);  pinMode(r.tecPin, OUTPUT);
@@ -667,18 +667,18 @@ void setup() {
                 (int)esp_reset_reason(), (unsigned)(ESP.getPsramSize() / 1024), (unsigned)(ESP.getFlashChipSize() / (1024 * 1024)));
   Serial.flush();
 
-  // فصل الـ USB الداخلي عن GPIO20 (FAN2) — استخدم بورت UART اليمين
+  // detach internal USB from GPIO20 (FAN2) — use the right-hand UART port
   CLEAR_PERI_REG_MASK(USB_SERIAL_JTAG_CONF0_REG, USB_SERIAL_JTAG_USB_PAD_ENABLE | USB_SERIAL_JTAG_DP_PULLUP);
 
   pinMode(BOOT_BTN_PIN, INPUT_PULLUP);
-  // ADC على الإعداد الافتراضي زي الكود القديم اللي كان شغال (12bit، 0..4095)
+  // ADC at default settings like the old working code (12bit, 0..4095)
   dht1.begin();
   dht2.begin();
   Serial.println("[BOOT] sensors ready, setting up relays and doors...");
 
   for (uint8_t i = 0; i < 2; i++) {
     Room& r = rooms[i];
-    // الريلاي OFF قبل ما البن يبقى OUTPUT عشان ميطقطقش في البداية
+    // relay OFF before the pin becomes OUTPUT so it doesn't click at startup
     digitalWrite(r.tecPin, RELAY_OFF); pinMode(r.tecPin, OUTPUT);
     digitalWrite(r.fanPin, RELAY_OFF); pinMode(r.fanPin, OUTPUT);
     digitalWrite(r.ledPin, RELAY_OFF); pinMode(r.ledPin, OUTPUT);
@@ -694,7 +694,7 @@ void setup() {
     r.flameBase = -1;
   }
 
-  loadState();          // كمّل من آخر حالة قبل ما الباور تفصل
+  loadState();          // resume from the last state before power loss
 
   rgb(0, 80, 255, 95);
   WiFi.mode(WIFI_STA);
@@ -710,7 +710,7 @@ void loop() {
   unsigned long now = millis();
   handleSerial();
   pollBootButton(now);
-  if (backendFireEn >= 0 && backendFireEn != appliedBackendFireEn) {   // الداشبورد غيّر زرار Fire system
+  if (backendFireEn >= 0 && backendFireEn != appliedBackendFireEn) {   // dashboard toggled the Fire system button
     appliedBackendFireEn = backendFireEn;
     if ((backendFireEn == 1) != fireEnabled) setFireEnabled(backendFireEn == 1);
   }

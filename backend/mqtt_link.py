@@ -38,7 +38,7 @@ class MqttLink:
         self.on_sensor, self.on_status, self.on_device = on_sensor, on_status, on_device
         self.connected = False
         self._lock = threading.Lock()
-        # client id لازم يبقى فريد: لو اتنين بنفس الاسم، Mosquitto بيطرد واحد كل شوية
+        # client id must be unique: if two share a name, Mosquitto keeps kicking one of them off
         self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2,
                                   client_id=f"smartcampus-backend-{os.getpid()}-{uuid.uuid4().hex[:6]}")
         self.client.on_connect = self._on_connect
@@ -49,7 +49,7 @@ class MqttLink:
     def start(self) -> None:
         try:
             self.client.connect_async(self.host, self.port, keepalive=15)
-        except Exception as e:  # يكمّل يحاول لوحده
+        except Exception as e:  # keeps retrying on its own
             log.warning("MQTT connect error: %s", e)
         self.client.loop_start()
 

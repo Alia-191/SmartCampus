@@ -1,28 +1,28 @@
 """
-منطق التحكم لكل غرفة (من غير أي شبكة أو داتا بيز) — سهل تختبره لوحده.
+Per-room control logic (no networking or database) — easy to test in isolation.
 
-السيناريو (بعد ما تدوس Start، التوقيتات من جدول settings):
-  t = 0        التكييف يتسمح له يشتغل (ثرموستات: يشتغل فوق 25، يطفي عند 21)
-  t = 30 ث     الأنوار تنور والباب يتفتح (لمنع الزحام)
-  t = 60 ث     المحاضرة تبدأ، مدتها 120 ث
-  نهاية المحاضرة: نبص على الجدول
-      فيه محاضرة بعدها  -> الباب والأنوار والتكييف يفضلوا شغالين والمحاضرة اللي بعدها تبدأ
-      مفيش              -> نستنى 30 ث وبعدين نقفل الباب والأنوار والتكييف
-  حريق (في أي وقت): التكييف (TEC + المراوح) يطفي فورًا، الباب يفتح فورًا،
-      الأنوار تنور (ولو منورة تفضل زي ما هي)، والبازر بتاع الغرفة يشتغل.
+Scenario (after pressing Start; timings come from the settings table):
+  t = 0        AC is allowed to run (thermostat: turns on above 25, off at 21)
+  t = 30 s     Lights turn on and the door opens (to avoid crowding)
+  t = 60 s     Lecture starts, lasting 120 s
+  End of lecture: check the schedule
+      Another lecture follows  -> door, lights and AC stay on and the next lecture starts
+      None                     -> wait 30 s, then close the door and turn off lights and AC
+  Fire (at any time): AC (TEC + fans) turns off immediately, the door opens immediately,
+      lights turn on (stay on if already on), and the room's buzzer sounds.
 
-حساس الحركة (RCWL-0516):
-  * وقت المحاضرة: لو مفيش حركة دقيقة كاملة، الأنوار والتكييف يطفوا (الباب يفضل
-    مفتوح)، وأول ما ترجع حركة يرجعوا يشتغلوا.
-  * والغرفة مقفولة (قبل Start أو بعد القفل): أي حركة = تنبيه أمان والأنوار تنور،
-    وتطفي بعد 30 ثانية من آخر حركة.
-  * لو الحساس فضل يقرا حركة 3 دقايق من غير انقطاع، بيتعتبر معلّق وبيتجاهل لحد
-    ما يقرا "لا"، وتقدر تقفل استخدامه خالص من الداشبورد.
+Motion sensor (RCWL-0516):
+  * During a lecture: if there is no motion for a full minute, lights and AC turn off (the door stays
+    open), and they turn back on as soon as motion returns.
+  * While the room is closed (before Start or after closing): any motion = security alert and lights on,
+    turning off 30 seconds after the last motion.
+  * If the sensor keeps reading motion for 3 minutes without interruption, it is considered stuck and ignored until
+    it reads "no"; you can also disable it entirely from the dashboard.
 
-التحكم اليدوي: لكل حمل (tec, fan, light, door, buzzer) ممكن تثبّت قيمة
-(تشغيل/إيقاف) فوق الأوتوميشن، أو ترجعه "تلقائي". كده تقدر تفصل شريحة
-الـ TEC لوحدها وتسيب المراوح شغالة. الحريق بيكسب على اليدوي في كل حاجة
-ما عدا البازر (عشان تقدر تسكّته).
+Manual control: each load (tec, fan, light, door, buzzer) can be pinned to a value
+(on/off) overriding the automation, or set back to "auto". This lets you disable the
+TEC module alone while keeping the fans running. Fire overrides manual control for everything
+except the buzzer (so you can silence it).
 """
 from __future__ import annotations
 
@@ -43,15 +43,15 @@ PHASE_LABELS = {
 
 @dataclass
 class Timing:
-    ac_lead: float = 60.0          # التكييف قبل المحاضرة بكام ثانية
-    open_after_ac: float = 30.0    # الأنوار والأبواب بعد التكييف بكام ثانية
-    lecture: float = 120.0         # مدة المحاضرة
-    close_delay: float = 30.0      # الانتظار قبل القفل لو مفيش محاضرة بعدها
-    temp_on: float = 25.0          # التكييف يشتغل لو الحرارة أعلى من كده
-    temp_off: float = 24.0         # ويطفي أول ما يوصل للدرجة دي
-    empty_timeout: float = 60.0    # مفيش حركة المدة دي وقت المحاضرة = الغرفة فاضية
-    intruder_hold: float = 30.0    # بعد آخر حركة في غرفة مقفولة، النور يفضل منور المدة دي
-    stuck_after: float = 180.0     # حركة من غير انقطاع المدة دي = الحساس غالبًا معلّق
+    ac_lead: float = 60.0          # how many seconds before the lecture the AC starts
+    open_after_ac: float = 30.0    # how many seconds after the AC the lights and doors open
+    lecture: float = 120.0         # lecture duration
+    close_delay: float = 30.0      # wait before closing if no lecture follows
+    temp_on: float = 25.0          # AC turns on if temperature is above this
+    temp_off: float = 24.0         # and turns off once it reaches this temperature
+    empty_timeout: float = 60.0    # no motion for this long during a lecture = room is empty
+    intruder_hold: float = 30.0    # after the last motion in a closed room, lights stay on this long
+    stuck_after: float = 180.0     # continuous motion this long = sensor is probably stuck
 
 
 @dataclass
@@ -65,32 +65,32 @@ class Sensors:
 
 @dataclass
 class RoomController:
-    ch: int                                   # قناة الهاردوير 1 أو 2
+    ch: int                                   # hardware channel 1 or 2
     name: str
     timing: Timing
-    get_lectures: Callable[[], list]          # بترجع جدول محاضرات الغرفة (يتقرا وقت الفحص)
+    get_lectures: Callable[[], list]          # returns the room's lecture schedule (read at check time)
     emit: Callable[[int, str, str], None]     # (ch, kind, message)
 
     sensors: Sensors = field(default_factory=Sensors)
     overrides: dict = field(default_factory=lambda: {d: None for d in DEVICES})
     phase: str = "idle"
-    lecture_idx: int = 0                      # رقم المحاضرة الحالية (1..n)
+    lecture_idx: int = 0                      # current lecture number (1..n)
     t0: float = 0.0
     lec_end: float = 0.0
     close_at: float = 0.0
-    cooling: bool = False                     # حالة الثرموستات (hysteresis)
+    cooling: bool = False                     # thermostat state (hysteresis)
     fire: bool = False
     last_motion: float = 0.0
-    empty: bool = False                       # توفير طاقة: محاضرة شغالة ومفيش حركة
-    intruder: bool = False                    # حركة والغرفة مقفولة
+    empty: bool = False                       # energy saving: lecture running and no motion
+    intruder: bool = False                    # motion while the room is closed
     closed_at: float = -1e9
-    fire_enabled: bool = True                 # نظام الحريق شغال (زرار Fire system في الداشبورد)
-    motion_enabled: bool = True               # تقدر تقفل استخدام الحساس من الداشبورد
+    fire_enabled: bool = True                 # fire system enabled (Fire system button on the dashboard)
+    motion_enabled: bool = True               # sensor usage can be disabled from the dashboard
     high_since: Optional[float] = None
-    stuck: bool = False                       # الحساس معلّق على "فيه حركة"
+    stuck: bool = False                       # sensor is stuck on "motion detected"
     outputs: dict = field(default_factory=lambda: {d: False for d in DEVICES})
 
-    # ------------------------------------------------------------ السيناريو
+    # ------------------------------------------------------------ Scenario
     def start(self, now: float) -> None:
         self.t0 = now
         self.phase = "precool"
@@ -120,7 +120,7 @@ class RoomController:
 
     def _advance(self, now: float) -> None:
         t = self.timing
-        # while: لو التيك اتأخر، نعدي كل المراحل اللي فاتت بالترتيب
+        # while: if the tick was late, run through all missed stages in order
         for _ in range(20):
             if self.phase == "precool" and now >= self.t0 + t.open_after_ac:
                 self.phase = "opening"
@@ -170,14 +170,14 @@ class RoomController:
         name = lectures[self.lecture_idx - 1] if self.lecture_idx <= len(lectures) else ""
         self.emit(self.ch, "scenario", f"Lecture {self.lecture_idx} started" + (f": {name}" if name else ""))
 
-    # ------------------------------------------------------------ الحساب
+    # ------------------------------------------------------------ Computation
     def ac_window(self) -> bool:
         return self.phase in ("precool", "opening", "lecture", "closing")
 
     def _motion_rules(self, now: float) -> None:
         t = self.timing
         raw = self.sensors.motion
-        # كشف الحساس المعلّق: بيقرا حركة من غير انقطاع مدة طويلة
+        # stuck-sensor detection: reads motion continuously for a long time
         if raw:
             if self.high_since is None:
                 self.high_since = now
@@ -197,7 +197,7 @@ class RoomController:
             self.last_motion = now
         quiet = now - self.last_motion
 
-        # 1) توفير طاقة وقت المحاضرة (بس لو الحساس شغال وموثوق)
+        # 1) energy saving during a lecture (only if the sensor is enabled and trusted)
         if self.phase == "lecture" and not self.fire and usable:
             if not self.empty and quiet >= t.empty_timeout:
                 self.empty = True
@@ -208,8 +208,8 @@ class RoomController:
         elif self.empty:
             self.empty = False
 
-        # 2) تنبيه أمان والغرفة مقفولة
-        # مهلة 10 ثواني بعد القفل عشان آخر ناس خارجين ميعملوش إنذار
+        # 2) security alert while the room is closed
+        # 10-second grace period after closing so the last people leaving don't trigger an alarm
         closed = self.phase == "idle" or (self.phase == "done" and now - self.closed_at > 10)
         if closed and motion and not self.intruder:
             self.intruder = True
@@ -273,7 +273,7 @@ class RoomController:
         self.outputs = out
         return out
 
-    # ------------------------------------------------------------ اليدوي
+    # ------------------------------------------------------------ Manual
     def set_override(self, device: str, value: Optional[bool]) -> None:
         if device not in DEVICES:
             raise ValueError(device)
